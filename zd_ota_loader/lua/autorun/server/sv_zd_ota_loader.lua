@@ -72,6 +72,14 @@ local function ApplyPending()
     readyToApply = nil
 
     local applied = 0
+    -- OTA-файлы выполняются повторно (стартовая загрузка + применение хотфикса):
+    -- повторная util.AddNetworkString кидает ошибку, поэтому во время применения
+    -- глушим повторную регистрацию (первая регистрация при старте уже жива).
+    local realAddNet = util.AddNetworkString
+    util.AddNetworkString = function(name, ...)
+        local ok, err = pcall(realAddNet, name, ...)
+        if not ok and cvDebug:GetBool() then Log("net-string уже зарегистрирован (пропущен): " .. tostring(name)) end
+    end
     for _, rel in ipairs(set.list) do
         local code = file.Read(FlatName(rel), "DATA")
         if not code then
@@ -91,6 +99,7 @@ local function ApplyPending()
             end
         end
     end
+    util.AddNetworkString = realAddNet
 
     ZD_OTA.version = set.version
     ZD_OTA.applied = applied

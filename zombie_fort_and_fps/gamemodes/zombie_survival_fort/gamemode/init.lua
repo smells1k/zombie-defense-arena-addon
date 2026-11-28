@@ -243,8 +243,18 @@ local function FindZombieSpawnPos()
             maxs   = Vector(16, 16, 72),
             mask   = MASK_NPCSOLID_BRUSHONLY,
         })
-        if tr.Hit and not tr.StartSolid and (tr.HitPos + Vector(0, 0, 16)):IsInWorld() then
-            return tr.HitPos + Vector(0, 0, 8)
+        if tr.Hit and not tr.StartSolid then
+            -- ОПОРА ЕСТЬ (спавн по земле, не в воздухе); проверяем, что над
+            -- точкой есть место для NPC. (Vector:IsInWorld в этой сборке
+            -- GMod НЕ существует — см. краш-фиксы v8/v11!)
+            local head = util.TraceHull({
+                start  = tr.HitPos + Vector(0, 0, 8),
+                endpos = tr.HitPos + Vector(0, 0, 96),
+                mins   = Vector(-16, -16, 0),
+                maxs   = Vector(16, 16, 0),
+                mask   = MASK_NPCSOLID_BRUSHONLY,
+            })
+            if not head.Hit then return tr.HitPos + Vector(0, 0, 8) end
         end
     end
     return nil
