@@ -15,6 +15,10 @@ surface.CreateFont("ZDF_BM_IconBig",{ font = "csd",    size = math.max(48, math.
 
 local BuyFrame = nil
 local searchStr = ""
+-- ПРАЙС-ЛИСТ ОТ СЕРВЕРА = единственный источник правды: меню показывает
+-- ровно то, что сервер спишет. Локальный расчёт — только резерв.
+local priceMap, tierMap = {}, {}
+local menuRefresh = nil
 
 local function UIScale() return math.max(0.85, ScrH() / 1080) end
 
@@ -34,14 +38,15 @@ local function BuildSandboxItems()
             local sw = weapons.GetStored(cls)
             local nm = (sw and sw.PrintName) or w.PrintName or cls
             nm = language.GetPhrase(nm)
-            -- Цена ПО КАТЕГОРИИ оружия (общий код с сервером: sh_zdf_buymenu_pricing)
-            local price, tier = 600, nil
-            if ZDF.BuyPrice then price, tier = ZDF.BuyPrice(sw, cls) end
+            -- Цена С СЕРВЕРА (правда), локальный расчёт — резерв до первого пакета
+            local price = priceMap["sb_" .. cls]
+            local tier  = tierMap["sb_" .. cls]
+            if not price and ZDF.BuyPrice then price, tier = ZDF.BuyPrice(sw, cls) end
             out[#out + 1] = {
                 key         = "sb_" .. cls,
                 class       = cls,
                 short       = nm,
-                price       = price,
+                price       = price or 600,
                 tier        = tier,
                 model       = sw and (sw.WorldModel or sw.ViewModel) or nil,
                 sandboxItem = true,
@@ -83,6 +88,10 @@ function ZDF_BuyMenu_Toggle()
 
     local ply = LocalPlayer()
     if not IsValid(ply) or not ply:Alive() then return end
+
+    -- Запросить актуальный прайс у сервера: то, что покажет меню = то, что спишут
+    net.Start("ZDF_BuyPricesRequest")
+    net.SendToServer()
 
     local s = UIScale()
     local fw = math.min(math.floor(980 * s), ScrW() - 40)
@@ -263,6 +272,8 @@ function ZDF_BuyMenu_Toggle()
         currentItems = {}
         for _, item in ipairs(rawItems) do
             if MatchSearch(item) then
+                if priceMap[item.key] then item.price = priceMap[item.key] end
+                if tierMap[item.key] then item.tier = tierMap[item.key] end
                 item.shortcutNum = idx
                 table.insert(currentItems, item)
                 idx = idx + 1
@@ -350,6 +361,10 @@ function ZDF_BuyMenu_Toggle()
     SelectCategory("rifles", false)
     keyboardPickCategory = true
 
+    menuRefresh = function()
+        if IsValid(BuyFrame) and activeCatKey then SelectCategory(activeCatKey, false) end
+    end
+
     BuyFrame.OnKeyCodePressed = function(pnl, code)
         if code == KEY_0 or code == KEY_ESCAPE then
             pnl:Remove() BuyFrame = nil
@@ -381,4 +396,24 @@ end
 
 net.Receive("ZDF_OpenBuyMenu", function()
     ZDF_BuyMenu_Toggle()
+end)
+
+-- Прайс от сервера: обновить карты и перерисовать открытую вкладку
+net.Receive("ZDF_BuyPrices", function()
+    local n = net.ReadUInt(16)
+    for _ = 1, n do
+        local k = net.ReadString()
+        priceMap[k] = net.ReadUInt(16)
+        tierMap[k] = net.ReadString()
+    end
+    if menuRefresh then menuRefresh() end
+end)
+
+-- Точечная правка цены (сервер ответил «недостаточно средств»): меню
+-- самоисправляется, даже если локальные файлы клиента старее серверных
+net.Receive("ZDF_BuyPriceFix", function()
+    local k = net.ReadString()
+    priceMap[k] = net.ReadUInt(16)
+    tierMap[k] = net.ReadString()
+    if menuRefresh then menuRefresh() end
 end)

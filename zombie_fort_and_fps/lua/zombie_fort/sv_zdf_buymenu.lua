@@ -11,6 +11,9 @@ if not SERVER then return end
 util.AddNetworkString("ZDF_OpenBuyMenu")
 util.AddNetworkString("ZDF_BuyItem")
 util.AddNetworkString("ZDF_BuyAmmo")
+util.AddNetworkString("ZDF_BuyPricesRequest")
+util.AddNetworkString("ZDF_BuyPrices")
+util.AddNetworkString("ZDF_BuyPriceFix")
 
 local cvSbPrice   = CreateConVar("zdf_sb_weapon_price", "600", { FCVAR_ARCHIVE, FCVAR_REPLICATED },
     "Цена любого оружия из вкладки «Всё оружие (Sandbox)»")
@@ -40,9 +43,15 @@ local function Clip1(w)
     return (c and c > 0) and math.max(30, math.floor(c)) or 30
 end
 
--- Выдать оружие + запас патронов (5 магазинов основной / 12 вторичный)
+-- Выдать оружие. Патроны пачкой — ТОЛЬКО стрелковому оружию: у гранат/ножей/
+-- припасов «ClipSize*5» превращался в свал (251 граната за один фраг!).
+local GUN_TIERS = { pistol = true, smg = true, shotgun = true, rifle = true, mg = true, sniper = true }
+
 local function GiveWeaponWithAmmo(ply, class)
     ply:Give(class)
+    local _, tier
+    if ZDF.BuyPrice then _, tier = ZDF.BuyPrice(weapons.GetStored(class), class) end
+    if tier and not GUN_TIERS[tier] then return end
     timer.Simple(0.1, function()
         if not IsValid(ply) then return end
         local w = ply:GetWeapon(class)
@@ -63,23 +72,25 @@ net.Receive("ZDF_BuyItem", function(_, ply)
         local class = string.sub(key, 4)
     local sw = weapons.GetStored(class)
     if not sw then ply:ChatPrint("[Магазин] Оружие не найдено: " .. class) return end
-    -- Цена ПО КАТЕГОРИИ оружия (ш_zdf_buymenu_pricing.lua), а не одна на всё
-    local price = (ZDF.BuyPrice and select(1, ZDF.BuyPrice(sw, class))) or cvSbPrice:GetInt()
+    -- Цена ПО КАТЕГОРИИ оружия (sh_zdf_buymenu_pricing.lua), а не одна на всё
+    local price, tier
+    if ZDF.BuyPrice then price, tier = ZDF.BuyPrice(sw, class) end
+    price = price or cvSbPrice:GetInt()
 
-        if ply:HasWeapon(class) then
-            local w = ply:GetWeapon(class)
-            if IsValid(w) and w:GetPrimaryAmmoType() and w:GetPrimaryAmmoType() >= 0 then
-                ply:GiveAmmo(Clip1(w) * 3, w:GetPrimaryAmmoType(), true)
-            end
-            ply:ChatPrint("[Магазин] Это оружие уже есть — докинуты патроны.")
-            return
+    if ply:HasWeapon(class) then
+        local w = ply:GetWeapon(class)
+        if IsValid(w) and w:GetPrimaryAmmoType() and w:GetPrimaryAmmoType() >= 0 then
+            ply:GiveAmmo(Clip1(w) * 3, w:GetPrimaryAmmoType(), true)
         end
+        ply:ChatPrint("[Магазин] Это оружие уже есть — докинуты патроны.")
+        return
+    end
 
-        local price = cvSbPrice:GetInt()
-        if Cash(ply) < price then
-            ply:PrintMessage(HUD_PRINTCENTER, "Недостаточно средств! Нужно $" .. price)
-            return
-        end
+    if Cash(ply) < price then
+        ply:PrintMessage(HUD_PRINTCENTER, "Недостаточно средств! Нужно $" .. price)
+        PriceFix(ply, "sb_" .. class, price, tier)
+        return
+    end
         Pay(ply, price)
         GiveWeaponWithAmmo(ply, class)
         ply:PrintMessage(HUD_PRINTCENTER, "Куплено: " .. (sw.PrintName or class) .. " за $" .. price)
@@ -103,6 +114,7 @@ net.Receive("ZDF_BuyItem", function(_, ply)
     local price = item.price or 0
     if Cash(ply) < price then
         ply:PrintMessage(HUD_PRINTCENTER, "Недостаточно средств!")
+        PriceFix(ply, key, price, "css")
         return
     end
     Pay(ply, price)
@@ -130,6 +142,61 @@ net.Receive("ZDF_BuyAmmo", function(_, ply)
         end
     end
     ply:PrintMessage(HUD_PRINTCENTER, "Нет оружия в этом слоте!")
+end)
+
+-- ---------------------------------------------------------------------------
+-- ЕДИНЫЙ ИСТОЧНИК ЦЕН = СЕРВЕР: клиент запрашивает прайс при открытии меню
+-- и показывает РОВНО то, что сервер спишет. При «недостатке средств» сервер
+-- дополнительно проталкивает реальную цену (ZDF_BuyPriceFix) — меню
+-- самоисправляется, даже если локальные файлы клиента старше серверных.
+-- ---------------------------------------------------------------------------
+local function PriceFix(ply, key, price, tier)
+    net.Start("ZDF_BuyPriceFix")
+        net.WriteString(key)
+        net.WriteUInt(math.min(price or 0, 65535), 16)
+        net.WriteString(tier or "")
+    net.Send(ply)
+end
+
+local function CollectPriceList()
+    local out = {}
+    if ZDF.BuyPrice then
+        for _, w in ipairs(weapons.GetList()) do
+            local cls = w.ClassName
+            if cls and w.Spawnable ~= false
+                and cls ~= "weapon_base"
+                and not string.find(cls, "^gmod_")
+                and not string.find(cls, "^weapon_css_")
+                and not string.find(cls, "_base$") then
+                local sw = weapons.GetStored(cls)
+                if sw then
+                    local price, tier = ZDF.BuyPrice(sw, cls)
+                    out[#out + 1] = { k = "sb_" .. cls, p = price or 0, t = tier or "" }
+                end
+            end
+        end
+    end
+    if CSS_CFG and CSS_CFG.Items then
+        for key, item in pairs(CSS_CFG.Items) do
+            if item.class and weapons.GetStored(item.class) then
+                out[#out + 1] = { k = key, p = item.price or 0, t = "css" }
+            end
+        end
+    end
+    return out
+end
+
+net.Receive("ZDF_BuyPricesRequest", function(_, ply)
+    if not IsValid(ply) then return end
+    local list = CollectPriceList()
+    net.Start("ZDF_BuyPrices")
+        net.WriteUInt(#list, 16)
+        for _, it in ipairs(list) do
+            net.WriteString(it.k)
+            net.WriteUInt(math.min(it.p, 65535), 16)
+            net.WriteString(it.t)
+        end
+    net.Send(ply)
 end)
 
 print("[ZDF] sv_zdf_buymenu.lua загружен: магазин на [B] (каталог CS:S + всё оружие Sandbox)")
