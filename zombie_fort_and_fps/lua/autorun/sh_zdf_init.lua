@@ -517,6 +517,7 @@ if SERVER then
     AddCSLuaFile("zombie_fort/sh_zdf_revive_anim.lua")
     AddCSLuaFile("zombie_fort/cl_zdf_buymenu.lua")
     AddCSLuaFile("zombie_fort/sh_zdf_buymenu_pricing.lua")
+    AddCSLuaFile("zombie_fort/cl_zdf_startpistol.lua")
 end
 include("zombie_fort/sh_zdf_revive_anim.lua")
 include("zombie_fort/sh_zdf_siege.lua")
@@ -531,3 +532,5 @@ if SERVER then include("zombie_fort/sv_zdf_playermodel.lua") end
 if SERVER then include("zombie_fort/sv_zdf_progress.lua") end
 if SERVER then include("zombie_fort/sv_zdf_loot.lua") end
 if SERVER then include("zombie_fort/sv_zdf_wmodel.lua") end
+if SERVER then include("zombie_fort/sv_zdf_startpistol.lua")
+else include("zombie_fort/cl_zdf_startpistol.lua") end

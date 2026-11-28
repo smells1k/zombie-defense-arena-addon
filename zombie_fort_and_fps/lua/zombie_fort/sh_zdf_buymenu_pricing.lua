@@ -112,8 +112,11 @@ function ZDF.BuyTierOf(sw, cls)
     local t = NameTier(tag)
     if t then return t end
 
-    -- 3) Характеристики: урон 0 => припас, потом калибровка
+    -- 3) Характеристики: ДРОБОВИКИ по дроби (Pellets/NumShots > 1) — у SPAS-12
+    --    и подобным нет слов-меток и магазин <= 20, раньше падали в «пистолеты»
     local prim = sw and sw.Primary or nil
+    local pellets = tonumber(prim and (prim.Pellets or prim.NumShots)) or 1
+    if pellets > 1 then return "shotgun" end
     local dmg  = tonumber(prim and prim.Damage) or 0
     local clip = tonumber(prim and prim.ClipSize) or 0
     if dmg <= 0 then return "utility" end

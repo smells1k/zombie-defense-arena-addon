@@ -38,7 +38,8 @@ local function BuildSandboxItems()
             and cls ~= "weapon_base"
             and not string.find(cls, "^gmod_")
             and not string.find(cls, "^weapon_css_")
-            and not string.find(cls, "_base$") then
+            and not string.find(cls, "_base$")
+            and not (ZDF.BuyBlocked and ZDF.BuyBlocked(cls)) then
             local sw = weapons.GetStored(cls)
             local nm = (sw and sw.PrintName) or w.PrintName or cls
             nm = language.GetPhrase(nm)

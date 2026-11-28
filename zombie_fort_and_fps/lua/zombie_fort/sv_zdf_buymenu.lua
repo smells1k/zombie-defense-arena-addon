@@ -15,8 +15,20 @@ util.AddNetworkString("ZDF_BuyPricesRequest")
 util.AddNetworkString("ZDF_BuyPrices")
 util.AddNetworkString("ZDF_BuyPriceFix")
 
-local cvSbPrice   = CreateConVar("zdf_sb_weapon_price", "600", { FCVAR_ARCHIVE, FCVAR_REPLICATED },
-    "Цена любого оружия из вкладки «Всё оружие (Sandbox)»")
+-- БЛОК-ЛИСТ: классы через запятую — скрыть из B-меню и лута (мусорные
+-- свепы типа флешшет-пушки). Пример: zdf_buymenu_block weapon_flashpunch,weapon_xyz
+local cvBlock = CreateConVar("zdf_buymenu_block", "", { FCVAR_ARCHIVE, FCVAR_REPLICATED },
+    "Классы оружия через запятую, скрытые из B-меню и лута")
+local function Blocked(cls)
+    local s = cvBlock:GetString()
+    if s == "" then return false end
+    for w in string.gmatch(string.lower(s), "[^,%s]+") do
+        if w == string.lower(cls) then return true end
+    end
+    return false
+end
+ZDF = ZDF or {}
+ZDF.BuyBlocked = Blocked
 local cvAmmoPrice = CreateConVar("zdf_ammo_price", "50", { FCVAR_ARCHIVE },
     "Цена закупки боеприпасов в B-меню")
 
@@ -169,7 +181,7 @@ local function CollectPriceList()
                 and not string.find(cls, "^weapon_css_")
                 and not string.find(cls, "_base$") then
                 local sw = weapons.GetStored(cls)
-                if sw then
+                if sw and not Blocked(cls) then
                     local price, tier = ZDF.BuyPrice(sw, cls)
                     out[#out + 1] = { k = "sb_" .. cls, p = price or 0, t = tier or "" }
                 end

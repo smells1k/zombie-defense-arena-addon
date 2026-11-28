@@ -12,7 +12,7 @@
 # НЕ включать — их повторное выполнение небезопасно (net-строки/регистрация).
 # Для таких правок делается отдельный патч-файл в lua/zombie_fort/.
 
-version 16
+version 17
 zd_ota_loader/lua/autorun/server/sv_zd_ota_loader.lua
 zombie_fort_and_fps/lua/zombie_fort/sh_zdf_siege.lua
 zombie_fort_and_fps/lua/zombie_fort/sv_zdf_siege.lua

@@ -30,8 +30,11 @@ local function BuildPool()
             local sw = weapons.GetStored(cls)
             if sw then
                 local tier = ZDF.BuyTierOf(sw, cls)
-                local wt = WEIGHTS[tier] or 5
-                bag[#bag + 1] = { cls = cls, wt = wt }
+                -- в лут попадает только боевое оружие: без припасов и блок-листа
+                if tier ~= "utility" and not (ZDF.BuyBlocked and ZDF.BuyBlocked(cls)) then
+                    local wt = WEIGHTS[tier] or 5
+                    bag[#bag + 1] = { cls = cls, wt = wt }
+                end
             end
         end
     end

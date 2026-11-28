@@ -81,9 +81,9 @@ function GM:ApplyClassLoadout(ply)
     end
 
     ply:Give("weapon_crowbar")
-    -- HL2 9mm был слаб (дамаг ~8, урон не ощущался) — свой усиленный пистолет
-    ply:Give("weapon_zdf_pistol")
     ply:Give("weapon_zdf_builder")
+    -- СТАРТОВЫЙ ПИСТОЛЕТ: выбирается игроком в меню (sv_zdf_startpistol.lua),
+    -- зашитых пистолетов больше нет — ни HL2 9mm, ни самодельных.
 
     if cid == "engineer" then
         -- Engineer welding speed is a class perk, not a farmable inventory item.
@@ -141,8 +141,14 @@ net.Receive("ZDF_GM_SelectClass", function(_, ply)
     -- (раньше ждали респавна — игрока это бесило). Ресурсы классов не пополняются.
     local gm = gmod.GetGamemode and gmod.GetGamemode() or GM
     if ply:Alive() and GM and GM.ApplyClassLoadout then
-        GM.ApplyClassLoadout(ply)
-        ply:ChatPrint("[Класс] "..ZDF_SURV_CLASSES[cid].name.." применён СРАЗУ (снаряжение обновлено).")
+        -- ВАЖНО: вызов С self (GM.ApplyClassLoadout(ply) передавал ply как self,
+        -- функция молча выходила — класс применялся только после респавна!)
+        local ok, err = pcall(GM.ApplyClassLoadout, GM, ply)
+        if ok then
+            ply:ChatPrint("[Класс] "..ZDF_SURV_CLASSES[cid].name.." применён СРАЗУ (снаряжение обновлено).")
+        else
+            ply:ChatPrint("[Класс] Ошибка применения: "..tostring(err))
+        end
     else
         ply:ChatPrint("[Класс] "..ZDF_SURV_CLASSES[cid].name.." будет применён при возрождении.")
     end
