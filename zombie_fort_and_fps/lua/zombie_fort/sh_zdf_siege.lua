@@ -5,6 +5,7 @@ S.Version = "4.0.0"
 S.Enabled = CreateConVar("zdf_siege_enabled", "1", FCVAR_ARCHIVE + FCVAR_REPLICATED, "Siege economy and base systems", 0, 1)
 S.Power = CreateConVar("zdf_power_required", "0", FCVAR_ARCHIVE + FCVAR_REPLICATED, "Require generator power (0 = техника и турели работают без генератора)", 0, 1)
 S.Revive = CreateConVar("zdf_revive_enabled", "1", FCVAR_ARCHIVE + FCVAR_REPLICATED, "Enable downed state", 0, 1)
+S.ReviveAlways = CreateConVar("zdf_revive_always", "1", FCVAR_ARCHIVE + FCVAR_REPLICATED, "Нокдаун и ревайв работают и вне волн (свободный режим/Sandbox)", 0, 1)
 S.SelfRevive = CreateConVar("zdf_self_revive", "1", FCVAR_ARCHIVE + FCVAR_REPLICATED, "Allow paid solo revival", 0, 1)
 S.RewardScale = CreateConVar("zdf_income_scale", "1", FCVAR_ARCHIVE + FCVAR_REPLICATED, "Income multiplier", 0.1, 5)
 S.TeamManage = CreateConVar("zdf_team_manage", "0", FCVAR_ARCHIVE + FCVAR_REPLICATED, "1 = союзники могут обслуживать постройки друг друга (ремонт/апгрейд/разбор), 0 = только владелец и админ", 0, 1)

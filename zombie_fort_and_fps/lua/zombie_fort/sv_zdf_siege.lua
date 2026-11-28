@@ -151,16 +151,22 @@ end)
 -- Incapacitation uses a real alive player, not forced spectating or a frozen ragdoll.
 -- Crawl is enforced via SetupMove. Combat, shopping, construction and cameras are blocked.
 local function ClearDown(p)
+ local rescuer=p._zdfRescuer
  p:SetNWBool("ZDF_Downed",false);p:SetNWFloat("ZDF_BleedEnd",0);p:SetNWFloat("ZDF_ReviveProgress",0)
  p._zdfRescuer=nil;p._zdfReviveStart=nil;p._zdfSelfStart=nil
+ if ZDF.ReviveAnim then
+  ZDF.ReviveAnim.Clear(p)
+  if IsValid(rescuer) and rescuer~=p then ZDF.ReviveAnim.StopAll(rescuer) end
+ end
 end
 function S.Recover(p)
  ClearDown(p);p:SetHealth(math.max(25,math.floor(p:GetMaxHealth()*0.35)));p:SetArmor(0)
  p._zdfReviveImmune=CurTime()+3;p._zdfDownUsed=true
- Say(p,"Вы подняты. Повторное падение до конца волны будет смертельным.")
+ if ZDF.ReviveAnim then ZDF.ReviveAnim.PlayGetUp(p) end
+ Say(p,"Вы подняты."..(S.Active() and " Повторное падение до конца волны будет смертельным." or ""))
 end
 hook.Add("EntityTakeDamage","ZDF_SiegeIncapacitate",function(p,dmg)
- if not S.Active() or not S.Revive:GetBool() or not p:IsPlayer() or not p:Alive() then return end
+ if (not S.Active() and not S.ReviveAlways:GetBool()) or not S.Revive:GetBool() or not p:IsPlayer() or not p:Alive() then return end
  if CurTime()<(p._zdfReviveImmune or 0) then return true end
  if p:GetNWBool("ZDF_Downed") then
   if dmg:IsDamageType(DMG_DISSOLVE) or dmg:IsDamageType(DMG_CRUSH) and dmg:GetDamage()>500 then ClearDown(p);p._zdfFinishDown=true;return end
@@ -168,10 +174,14 @@ hook.Add("EntityTakeDamage","ZDF_SiegeIncapacitate",function(p,dmg)
  end
  local incoming=dmg:GetDamage()
  if not dmg:IsDamageType(DMG_FALL) and not dmg:IsDamageType(DMG_DROWN) and not dmg:IsDamageType(DMG_POISON) then incoming=math.max(incoming*0.2,incoming-p:Armor()*2) end
- if incoming<p:Health() or p._zdfDownUsed or p._zdfFinishDown then return end
+ if incoming<p:Health() or (S.Active() and p._zdfDownUsed) or p._zdfFinishDown then return end
  if dmg:IsDamageType(DMG_DISSOLVE) or dmg:IsDamageType(DMG_FALL) then return end
  p:SetHealth(1);p:SetArmor(0);p:SetNWBool("ZDF_Downed",true);p:SetNWFloat("ZDF_BleedEnd",CurTime()+35)
  p._zdfDownUsed=true
+ if ZDF.ReviveAnim then
+  p:SetNWInt("ZDF_CrawlSeq",ZDF.ReviveAnim.FindSeq(p,"crawl"))
+  p:SetNWInt("ZDF_DownIdleSeq",ZDF.ReviveAnim.FindSeq(p,"downed_idle"))
+ end
  if ZDF.Repair then ZDF.Repair.CancelRepair(p) end
  if ZDF.TurretControl then ZDF.TurretControl.ExitTurret(p) end
  p:SelectWeapon("weapon_zdf_builder")
@@ -182,6 +192,15 @@ hook.Add("SetupMove","ZDF_DownedCrawl",function(p,mv)
  if not p:GetNWBool("ZDF_Downed") then return end
  mv:SetMaxSpeed(38);mv:SetMaxClientSpeed(38);mv:SetForwardSpeed(math.Clamp(mv:GetForwardSpeed(),-38,38));mv:SetSideSpeed(math.Clamp(mv:GetSideSpeed(),-38,38));mv:SetUpSpeed(0)
  mv:SetButtons(bit.bor(bit.band(mv:GetButtons(),bit.bnot(bit.bor(IN_ATTACK,IN_ATTACK2,IN_JUMP,IN_SPEED))),IN_DUCK))
+end)
+hook.Add("SetupMove","ZDF_ReviverFreeze",function(p,mv)
+ if not p:GetNWBool("ZDF_Reviving") then return end
+ mv:SetMaxSpeed(0);mv:SetMaxClientSpeed(0)
+ if p:GetNWBool("ZDF_ReviveKneel") then
+  mv:SetButtons(bit.bor(bit.band(mv:GetButtons(),bit.bnot(IN_SPEED)),IN_DUCK))
+ else
+  mv:SetButtons(bit.band(mv:GetButtons(),bit.bnot(bit.bor(IN_SPEED,IN_DUCK))))
+ end
 end)
 hook.Add("StartCommand","ZDF_DownedNoFire",function(p,cmd)
  if p:GetNWBool("ZDF_Downed") then cmd:RemoveKey(IN_ATTACK);cmd:RemoveKey(IN_ATTACK2);cmd:RemoveKey(IN_JUMP) end
@@ -212,15 +231,36 @@ timer.Create("ZDF_ReviveTick",0.15,0,function()
     local solo=living==0 and S.SelfRevive:GetBool() and p:GetNWInt("ZDF_Stims")>0 and p:KeyDown(IN_USE)
     local source=rescuer or (solo and p or nil)
     if source then
-     if p._zdfRescuer~=source then p._zdfRescuer=source;p._zdfReviveStart=CurTime() end
+     if p._zdfRescuer~=source then
+      if ZDF.ReviveAnim then
+       if IsValid(p._zdfRescuer) and p._zdfRescuer~=p then ZDF.ReviveAnim.StopAll(p._zdfRescuer) end
+       if source~=p then
+        ZDF.ReviveAnim.StartReviver(source)
+        ZDF.ReviveAnim.StartVictim(p)
+       else
+        ZDF.ReviveAnim.StopAll(p)
+       end
+      end
+      p._zdfRescuer=source;p._zdfReviveStart=CurTime()
+     end
      local dur=source==p and 7 or (source:GetNWString("ZDF_SurvClass")=="medic" and 3 or 6)
      local progress=math.Clamp((CurTime()-p._zdfReviveStart)/dur,0,1)
      p:SetNWFloat("ZDF_ReviveProgress",progress)
      if progress>=1 then
       if source==p then p:SetNWInt("ZDF_Stims",p:GetNWInt("ZDF_Stims")-1) end
+      if ZDF.ReviveAnim then
+       if IsValid(source) and source~=p then ZDF.ReviveAnim.StopAll(source) end
+       ZDF.ReviveAnim.StopAll(p)
+      end
       S.Recover(p)
      end
-    else p._zdfRescuer=nil;p._zdfReviveStart=nil;p:SetNWFloat("ZDF_ReviveProgress",0) end
+    else
+     if ZDF.ReviveAnim then
+      if IsValid(p._zdfRescuer) and p._zdfRescuer~=p then ZDF.ReviveAnim.StopAll(p._zdfRescuer) end
+      ZDF.ReviveAnim.StopAll(p)
+     end
+     p._zdfRescuer=nil;p._zdfReviveStart=nil;p:SetNWFloat("ZDF_ReviveProgress",0)
+    end
    end
   end
  end

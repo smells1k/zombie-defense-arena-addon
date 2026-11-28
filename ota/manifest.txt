@@ -7,4 +7,7 @@
 # Серверы с включённым zd_ota_loader сами скачают и применят эти файлы при старте карты.
 # Проверить на сервере: zd_ota_check (форс-обновление), zd_ota_status (состояние).
 
-version 1
+version 2
+zombie_fort_and_fps/lua/zombie_fort/sh_zdf_siege.lua
+zombie_fort_and_fps/lua/zombie_fort/sv_zdf_siege.lua
+zombie_fort_and_fps/lua/zombie_fort/sh_zdf_revive_anim.lua
