@@ -1,16 +1,14 @@
 -- ============================================================================
--- ZDF — МИНИ-HUD ДЕНЕГ И КОРОБОВ ЛЕНТ ДЛЯ SANDBOX
--- В гейммоде «Zombie Defense: Survival» свой большой HUD сверху (деньги/ленты
--- уже в нём), а при игре в ОБЫЧНОМ Sandbox с монтированным аддоном никакого
--- HUD денег не было — этот компактный виджет рисует $ и короба лент.
---
--- ИСПРАВЛЕНО («худ конфликтует с HP»): раньше виджет рисовался в самом углу
--- и НАКАТЫВАЛСЯ на HP-бар css_sandbox (CHudHealth). Теперь он по умолчанию
--- стоит ВЫШЕ зоны HP/брони, а положение можно двигать из консоли:
+-- ZDF — МИНИ-HUD ДЕНЕГ И КОРОБОВ ЛЕНТ (только в обычной Sandbox)
+-- В гейммоде «Zombie Defense: Survival» деньги/ленты рисует его верхний HUD —
+-- там виджет НЕ показывается. Под гейммодом css_sandbox — тоже не показывается
+-- (у того свой HUD). Виден ТОЛЬКО в чистой Sandbox, и ставится ВЫШЕ зоны
+-- дефолтного HUD здоровья GMod (CHudHealth, левый нижний угол) — «91» больше
+-- не налезает на наш виджет и наоборот.
+-- Настройка из консоли:
 --   cl_zdf_minihud 0        — скрыть виджет совсем
 --   cl_zdf_minihud_x 14     — отступ слева (пиксели)
---   cl_zdf_minihud_gap 130  — отступ снизу (пиксели); подними, если снова
---                             налезет на элементы твоего HUD
+--   cl_zdf_minihud_gap 130  — отступ снизу (пиксели); подними, если нужно выше
 -- ============================================================================
 
 local cvShow = CreateClientConVar("cl_zdf_minihud", "1", true, false, "Мини-HUD денег/лент: 1 = показывать, 0 = скрыть", 0, 1)
@@ -28,8 +26,13 @@ hook.Add("HUDPaint", "ZDF_Addon_EconMiniHUD", function()
     local ply = LocalPlayer()
     if not IsValid(ply) then return end
 
-    -- В самом гейммоде деньги/ленты рисует его большой верхний HUD — не дублируем
-    if GAMEMODE and GAMEMODE.Name == "Zombie Defense: Survival" then return end
+    -- В ZDF-гейммоде рисует его верхний HUD, в css_sandbox — свой HUD:
+    -- наш виджет нужен ТОЛЬКО в чистой Sandbox, иначе не рисуем вообще
+    local gm = GAMEMODE
+    if gm then
+        if gm.Name == "Zombie Defense: Survival" then return end
+        if gm.FolderName and string.find(string.lower(gm.FolderName), "css_sandbox", 1, true) then return end
+    end
     -- Показываем только если сервер уже выдал кошелёк (флаг ставится при спавне игрока)
     if not ply:GetNWBool("ZDF_EconReady", false) then return end
 
