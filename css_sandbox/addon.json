@@ -1,0 +1,11 @@
+{
+	"title": "Counter-Strike: Source Gameplay (Sandbox Hybrid)",
+	"type": "gamemode",
+	"tags": [ "fun", "realism", "build" ],
+	"ignore": [
+		"*.psd",
+		"*.vcproj",
+		"*.svn*",
+		".git*"
+	]
+}

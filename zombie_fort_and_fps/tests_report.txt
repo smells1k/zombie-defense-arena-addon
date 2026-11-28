@@ -1,0 +1,28 @@
+PASS catalog additions and typo-free classes
+PASS wallet refuses insufficient funds
+PASS wallet debits exactly once
+PASS dismantle refund follows condition
+PASS ownership rejects foreign player
+PASS quality repair blocked during siege
+PASS quality repair material charge and lock
+PASS emergency patch charges and respects 60% cap
+PASS profile consumes money but not gives free ammo
+PASS generator fuel capacity and spend
+PASS grid overload deterministic no double supply
+PASS turning a device off frees generator capacity
+PASS empty generator powers nothing
+PASS depot loading conserves belt inventory
+PASS depot uses stock and schedules turret reload
+PASS powered-down depot cannot dispense
+PASS rotated placement bounds
+PASS placement rejects overlap before charging
+PASS placement accepts clear ground
+PASS placement rejects insufficient funds
+PASS failed spawn refunds purchase
+PASS revival restores partial health and clears state
+PASS local service quote excludes foreign property
+PASS boss armor absorbs hits, then exposes weak zone
+PASS death wallet split and recoverable supplies
+PASS armory deterministic price within category ranges
+PASS armory does not sell unknown classes
+TOTAL: 27 passed

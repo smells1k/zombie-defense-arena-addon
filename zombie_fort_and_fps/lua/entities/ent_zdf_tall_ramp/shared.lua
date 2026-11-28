@@ -1,0 +1,10 @@
+ENT.Type              = "anim"
+ENT.Base              = "ent_zdf_door_ramp"
+ENT.PrintName         = "Рампа для Двери (Высокая)"
+ENT.Author            = "Zombie Defense"
+ENT.Category          = "Zombie Fortifications"
+ENT.Spawnable         = true
+ENT.AdminOnly         = false
+ENT.RenderGroup       = RENDERGROUP_OPAQUE
+ENT.IsZDFortification = true
+ENT.DefaultVariant    = 1

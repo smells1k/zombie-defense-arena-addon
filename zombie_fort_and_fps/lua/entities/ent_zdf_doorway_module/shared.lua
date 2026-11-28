@@ -1,0 +1,10 @@
+ENT.Type               = "anim"
+ENT.Base               = "ent_zdf_bunker_door"
+ENT.PrintName          = "Проём: Дверь + Бойница + Рампы"
+ENT.Author             = "Zombie Defense"
+ENT.Category           = "Zombie Fortifications"
+ENT.Spawnable          = true
+ENT.AdminOnly          = false
+ENT.RenderGroup        = RENDERGROUP_BOTH
+ENT.IsZDFortification  = true
+ENT.HasIntegratedWalls = true

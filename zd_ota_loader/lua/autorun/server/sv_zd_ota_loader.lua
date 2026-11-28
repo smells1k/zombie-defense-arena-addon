@@ -1,0 +1,242 @@
+-- ============================================================================
+-- ZD OTA LOADER — авто-догрузка серверных Lua-хотфиксов с GitHub.
+-- Назначение: чтобы друг НЕ перекачивал весь сборку после каждой правки.
+-- Сервер при старте карты читает manifest.txt с GitHub, скачивает изменённые
+-- .lua файлы в data-кэш и выполняет их ПОСЛЕ загрузки всех аддонов (хот-патч).
+-- Клиентские .lua другу и так приходят автоматически при подключении к серверу
+-- (аддон- Lua синхронизируется движком), материалы — редкость, их обновлять zip'ом.
+--
+-- Как публиковать хотфиксы — см. ota/README_OTA.txt в корне репозитория.
+-- ============================================================================
+
+ZD_OTA = ZD_OTA or {
+    version = 0,
+    applied = 0,
+    state   = "idle",
+}
+
+local cvEnabled = CreateConVar("zd_ota_enabled", "1", bit.bor(FCVAR_ARCHIVE, FCVAR_NOTIFY), "Авто-загрузка серверных Lua-хотфиксов с GitHub (0 = выкл)", 0, 1)
+local cvBase    = CreateConVar("zd_ota_base_url", "", FCVAR_ARCHIVE, "Базовый URL OTA (в конце слэш). Пусто = встроенные адреса репозиториев")
+local cvDebug   = CreateConVar("zd_ota_debug", "0", FCVAR_ARCHIVE, "Подробный лог OTA даже без изменений", 0, 1)
+
+-- Встроенный адрес проверки (репозиторий zombie-defense-arena-addon).
+-- Если zd_ota_base_url задан, он проверяется ПЕРВЫМ, затем этот.
+local OTA_BASE_URLS = {
+    "https://raw.githubusercontent.com/smells1k/zombie-defense-arena-addon/main/",
+}
+
+local CACHE_DIR  = "zd_ota_cache"
+local STATE_FILE = "zd_ota_state.txt"
+
+local pending    = nil   -- { version, list, next }
+local readyToApply = nil -- набор, ждущий InitPostEntity
+local gameReady  = false
+
+local function Log(msg)
+    print("[ZD OTA] " .. msg)
+end
+
+-- Безопасное плоское имя файла в data (без подпапок и спецсимволов)
+local function FlatName(rel)
+    return CACHE_DIR .. "/" .. rel:gsub("[^%w%.%-_]", "_")
+end
+
+local function ReadLastVersion()
+    local v = tonumber(file.Read(STATE_FILE, "DATA") or "")
+    return v or 0
+end
+
+local function WriteLastVersion(v)
+    file.Write(STATE_FILE, tostring(v))
+end
+
+local function NotifyAdmins(msg)
+    for _, p in ipairs(player.GetAll()) do
+        if IsValid(p) and p:IsAdmin() then
+            p:PrintMessage(HUD_PRINTTALK, "[OTA] " .. msg)
+        end
+    end
+end
+
+-- Применение скачанных хотфиксов (только после полной загрузки карты!)
+local function ApplyPending()
+    if not readyToApply then return end
+    local set = readyToApply
+    readyToApply = nil
+
+    local applied = 0
+    for _, rel in ipairs(set.list) do
+        local code = file.Read(FlatName(rel), "DATA")
+        if not code then
+            Log("ПРЕДУПРЕЖДЕНИЕ: файл " .. rel .. " не найден в кэше — пропущен")
+        else
+            local fn = CompileString(code, "zd_ota:" .. rel)
+            if fn then
+                local ok, err = pcall(fn)
+                if ok then
+                    applied = applied + 1
+                    if cvDebug:GetBool() then Log("применён: " .. rel) end
+                else
+                    Log("ОШИБКА ВЫПОЛНЕНИЯ " .. rel .. ": " .. tostring(err))
+                end
+            else
+                Log("ОШИБКА КОМПИЛЯЦИИ " .. rel .. " (синтаксис? файл пропущен)")
+            end
+        end
+    end
+
+    ZD_OTA.version = set.version
+    ZD_OTA.applied = applied
+    ZD_OTA.state   = "applied"
+    -- Версия помечается применённой ТОЛЬКО если загрузка прошла полностью:
+    -- при обрыве сети состояние не сохраняется и проверка повторится при следующем запуске!
+    if set.markState ~= false then
+        WriteLastVersion(set.version)
+        Log(string.format("Готово: хотфикс-версия %d, применено файлов %d/%d.", set.version, applied, #set.list))
+        NotifyAdmins(string.format("Применены OTA-хотфиксы: версия %d (%d файлов).", set.version, applied))
+    else
+        Log("Загрузка была неполной — версия НЕ зафиксирована, повторная попытка будет при следующем запуске карты (или zd_ota_check).")
+    end
+end
+
+local function DownloadNext()
+    if not pending then return end
+    local rel = pending.list[pending.next]
+    if not rel then
+        readyToApply = pending
+        pending = nil
+        if gameReady then
+            ApplyPending()
+        else
+            Log("Файлы скачаны — применю после полной загрузки карты (InitPostEntity).")
+        end
+        return
+    end
+
+    http.Fetch(pending.base .. rel,
+        function(body)
+            if #body == 0 then
+                Log("ПРЕДУПРЕЖДЕНИЕ: " .. rel .. " скачался пустым (проверь файл на GitHub)")
+            end
+            file.Write(FlatName(rel), body)
+            if cvDebug:GetBool() then Log("скачан: " .. rel .. " (" .. #body .. " байт)") end
+            pending.next = pending.next + 1
+            DownloadNext()
+        end,
+        function(err)
+            Log("НЕ УДАЛОСЬ скачать " .. rel .. " (" .. tostring(err) .. "). OTA прервана, применяю уже скачанное.")
+            readyToApply = { version = pending.version, list = {}, markState = false }
+            pending = nil
+            if gameReady then ApplyPending() end
+        end)
+end
+
+-- Проверка манифеста и (при новой версии) скачивание хотфиксов
+function ZD_OTA.Check(force)
+    if not cvEnabled:GetBool() then
+        Log("отключён (zd_ota_enabled 0) — пропуск проверки.")
+        return
+    end
+    if pending then
+        Log("Загрузка уже идёт, подождите.")
+        return
+    end
+
+    -- Собираем список кандидатов: сначала пользовательский URL (если задан), затем встроенные
+    local candidates = {}
+    local custom = string.Trim(cvBase:GetString() or "")
+    if custom ~= "" then candidates[#candidates + 1] = custom end
+    for _, u in ipairs(OTA_BASE_URLS) do
+        if u ~= custom then candidates[#candidates + 1] = u end
+    end
+
+    local function tryCandidate(idx)
+        local base = candidates[idx]
+        if not base then
+            ZD_OTA.state = "manifest_fail"
+            Log("Не удалось скачать manifest.txt ни с одного адреса. Проверь интернет или zd_ota_base_url.")
+            return
+        end
+
+        http.Fetch(base .. "manifest.txt",
+            function(body)
+                local version, list = 0, {}
+                for line in body:gmatch("[^\r\n]+") do
+                    line = string.Trim(line)
+                    if line ~= "" and line:sub(1, 1) ~= "#" then
+                        local v = line:match("^version%s+(%d+)")
+                        if v then
+                            version = tonumber(v) or 0
+                        else
+                            list[#list + 1] = line
+                        end
+                    end
+                end
+
+                local last = ReadLastVersion()
+                if not force and version <= last then
+                    ZD_OTA.state   = "up_to_date"
+                    ZD_OTA.version = math.max(version, last)
+                    if cvDebug:GetBool() or last == 0 then
+                        Log("Хотфиксов нет (версия " .. version .. ", применена " .. last .. "). Источник: " .. base)
+                    end
+                    return
+                end
+
+                if #list == 0 then
+                    WriteLastVersion(version)
+                    ZD_OTA.version = version
+                    ZD_OTA.state   = "empty"
+                    Log("Версия " .. version .. ": список хотфиксов пуст (обновлять нечего).")
+                    return
+                end
+
+                file.CreateDir(CACHE_DIR)
+                pending = { version = version, list = list, next = 1, base = base }
+                Log(string.format("Найдена хотфикс-версия %d (была %d) — скачиваю %d файл(ов) с %s", version, last, #list, base))
+                DownloadNext()
+            end,
+            function(err)
+                if cvDebug:GetBool() then
+                    Log("Адрес недоступен: " .. base .. " (" .. tostring(err) .. ") — пробую следующий...")
+                end
+                tryCandidate(idx + 1)
+            end)
+    end
+
+    tryCandidate(1)
+end
+
+hook.Add("Initialize", "ZD_OTA_Boot", function()
+    file.CreateDir(CACHE_DIR)
+    timer.Simple(2.0, function()
+        ZD_OTA.Check(false)
+    end)
+end)
+
+hook.Add("InitPostEntity", "ZD_OTA_GameReady", function()
+    gameReady = true
+    if readyToApply then
+        timer.Simple(0.1, ApplyPending)
+    end
+end)
+
+-- Ручная проверка (консоль сервера или админ в игре)
+concommand.Add("zd_ota_check", function(ply)
+    if IsValid(ply) and not ply:IsAdmin() then return end
+    Log("Ручная проверка обновлений (форс)...")
+    ZD_OTA.Check(true)
+end)
+
+-- Статус
+concommand.Add("zd_ota_status", function(ply)
+    if IsValid(ply) and not ply:IsAdmin() then return end
+    local last = ReadLastVersion()
+    local custom = string.Trim(cvBase:GetString() or "")
+    local effURL = (custom ~= "") and custom or OTA_BASE_URLS[1]
+    Log(string.format("Состояние: %s | применённая версия: %d | применено файлов (последний раз): %d | URL: %s",
+        ZD_OTA.state, last, ZD_OTA.applied, effURL))
+    if IsValid(ply) then
+        ply:PrintMessage(HUD_PRINTTALK, "[OTA] Статус напечатан в консоль сервера (состояние: " .. ZD_OTA.state .. ", версия: " .. last .. ")")
+    end
+end)

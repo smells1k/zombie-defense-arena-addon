@@ -1,0 +1,9 @@
+ENT.Type             = "anim"
+ENT.Base             = "base_gmodentity"
+ENT.PrintName        = "Пульт Волн, Патхинга и Прицела"
+ENT.Author           = "Zombie Defense"
+ENT.Category         = "Zombie NPC Spawners"
+ENT.Spawnable        = true
+ENT.AdminOnly        = false
+ENT.RenderGroup      = RENDERGROUP_BOTH
+ENT.IsZNSControlDesk = true

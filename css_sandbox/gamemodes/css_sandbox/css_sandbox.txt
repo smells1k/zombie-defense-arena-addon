@@ -1,0 +1,116 @@
+"css_sandbox"
+{
+	"base"		"sandbox"
+	"title"		"CS:S Gameplay (Sandbox)"
+	"maps"		"^de_|^cs_|^gm_"
+	"category"	"pvp"
+	"menusystem"	"1"
+
+	"settings"
+	{
+		1
+		{
+			"name"		"css_rounds_enabled"
+			"text"		"Раундовый режим CS:S"
+			"help"		"1 = Классические раунды с экономикой и C4, 0 = Свободный бой / песочница"
+			"type"		"CheckBox"
+			"default"	"1"
+		}
+		2
+		{
+			"name"		"css_sandbox_mode"
+			"text"		"Доступ к Q-меню и инструментам Sandbox"
+			"help"		"0 = Только Строителям и в разминке, 1 = Всегда всем (гибрид CS:S + Sandbox), 2 = Чистый CS:S без Q-меню"
+			"type"		"Numeric"
+			"default"	"1"
+		}
+		3
+		{
+			"name"		"css_startmoney"
+			"text"		"Стартовые деньги ($)"
+			"help"		"Классика CS:S — 800"
+			"type"		"Numeric"
+			"default"	"800"
+		}
+		4
+		{
+			"name"		"css_maxmoney"
+			"text"		"Максимум денег ($)"
+			"help"		"Классика CS:S — 16000"
+			"type"		"Numeric"
+			"default"	"16000"
+		}
+		5
+		{
+			"name"		"css_roundtime"
+			"text"		"Длительность раунда (сек)"
+			"help"		"115 секунд = 1:55"
+			"type"		"Numeric"
+			"default"	"115"
+		}
+		6
+		{
+			"name"		"css_freezetime"
+			"text"		"Фризтайм перед раундом (сек)"
+			"help"		"Время на закупку на спавне до старта"
+			"type"		"Numeric"
+			"default"	"5"
+		}
+		7
+		{
+			"name"		"css_buytime"
+			"text"		"Время на закупку (сек)"
+			"help"		"Сколько секунд после начала раунда работает закупка"
+			"type"		"Numeric"
+			"default"	"45"
+		}
+		8
+		{
+			"name"		"css_c4timer"
+			"text"		"Таймер бомбы C4 (сек)"
+			"help"		"Классика CS:S — 45 секунд"
+			"type"		"Numeric"
+			"default"	"45"
+		}
+		9
+		{
+			"name"		"css_buy_anywhere"
+			"text"		"Закупка в любой точке карты"
+			"help"		"Полезно на gm_construct и кастомных картах без buyzone"
+			"type"		"CheckBox"
+			"default"	"0"
+		}
+		10
+		{
+			"name"		"css_friendlyfire"
+			"text"		"Огонь по своим (Friendly Fire)"
+			"help"		"Урон союзникам (35% как в CS:S)"
+			"type"		"CheckBox"
+			"default"	"0"
+		}
+		11
+		{
+			"name"		"css_bhop_uncurbed"
+			"text"		"Распрыжка без лимита скорости (Bhop)"
+			"help"		"Отключает штраф стамины при приземлении"
+			"type"		"CheckBox"
+			"default"	"0"
+		}
+		12
+		{
+			"name"		"css_bot_difficulty"
+			"text"		"Сложность ИИ ботов (1-3)"
+			"help"		"1 = Новичок (не мансят при стрельбе), 2 = Опытный, 3 = Эксперт"
+			"type"		"Numeric"
+			"default"	"1"
+		}
+		13
+		{
+			"name"		"css_bot_quota"
+			"text"		"Количество ботов (Автозаполнение)"
+			"help"		"0 = вручную. Для ботов при запуске карты ставьте 8 или 16 Игроков (не Одиночную игру)!"
+			"type"		"Numeric"
+			"default"	"0"
+		}
+	}
+}

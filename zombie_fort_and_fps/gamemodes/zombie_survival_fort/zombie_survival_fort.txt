@@ -1,0 +1,52 @@
+"zombie_survival_fort"
+{
+	"base"		"sandbox"
+	"title"		"Zombie Defense: Survival"
+	"maps"		"^zs_|^zm_|^gm_|^rp_|^cs_|^de_"
+	"category"	"pve"
+	"menusystem"	"1"
+
+	"settings"
+	{
+		1
+		{
+			"name"		"zdf_gm_sandbox_mode"
+			"text"		"Включить Sandbox (Q-меню, Физган, Тулган)"
+			"help"		"Меняется ТОЛЬКО здесь при выборе карты! Выкл = чистое выживание."
+			"type"		"CheckBox"
+			"default"	"0"
+		}
+		2
+		{
+			"name"		"zdf_gm_waves_enabled"
+			"text"		"Авто-волны зомби (Режим Осады)"
+			"help"		"Автоматические волны зомби с перерывами на закупку и стройку."
+			"type"		"CheckBox"
+			"default"	"1"
+		}
+		3
+		{
+			"name"		"zdf_gm_prep_seconds"
+			"text"		"Перерыв между волнами (сек)"
+			"help"		"Время на ремонт турелей и закупку оружия между волнами."
+			"type"		"Numeric"
+			"default"	"75"
+		}
+		4
+		{
+			"name"		"zdf_gm_difficulty"
+			"text"		"Сложность выживания (1 - 3)"
+			"help"		"1 = Нормально, 2 = Тяжело, 3 = Кошмар"
+			"type"		"Numeric"
+			"default"	"1"
+		}
+		5
+		{
+			"name"		"zdf_gm_start_cash"
+			"text"		"Стартовый капитал игрока ($)"
+			"help"		"Начальные деньги на постройку первых баррикад и покупку оружия."
+			"type"		"Numeric"
+			"default"	"900"
+		}
+	}
+}
