@@ -8,9 +8,12 @@
 # при старте карты И каждые zd_ota_auto_interval секунд прямо в игре.
 # Проверить вручную: zd_ota_check (форс), zd_ota_status (состояние).
 
-version 4
+version 5
 zd_ota_loader/lua/autorun/server/sv_zd_ota_loader.lua
 zombie_fort_and_fps/lua/zombie_fort/sh_zdf_siege.lua
 zombie_fort_and_fps/lua/zombie_fort/sv_zdf_siege.lua
 zombie_fort_and_fps/lua/zombie_fort/sh_zdf_revive_anim.lua
 zombie_fort_and_fps/gamemodes/zombie_survival_fort/gamemode/init.lua
+zombie_fort_and_fps/lua/entities/ent_zdf_autoturret/init.lua
+zombie_fort_and_fps/lua/entities/ent_zdf_supply_depot/init.lua
+zombie_fort_and_fps/lua/entities/ent_zdf_generator/init.lua

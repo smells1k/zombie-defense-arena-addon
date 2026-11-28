@@ -5,7 +5,7 @@ function ENT:Initialize()
  if self:GetMaxStructHP()<=0 then self:SetMaxStructHP(2400);self:SetStructHP(2400); self:SetNWBool("ZDF_GenOn",true);self:SetNWFloat("ZDF_Fuel",180) end
  self:EnsureZDFCollisions(true)
 end
-function ENT:OnRestore() self:EnsureZDFCollisions(true);self:SetUseType(SIMPLE_USE) end
+function ENT:OnRestore() self:EnsureZDFCollisions(true);self:SetUseType(SIMPLE_USE) if ZDF and ZDF.Siege and ZDF.Siege.EnsureTimers then ZDF.Siege.EnsureTimers() end end
 function ENT:OnRemove() ZDF.DestroyColliders(self) end
 function ENT:OnTakeDamage(d) ZDF.HandleStructDamage(self,d) end
 function ENT:Use(p)

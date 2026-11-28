@@ -107,7 +107,7 @@ end
 
 -- One deterministic grid pass per second. Each consumer belongs to one generator;
 -- disabled devices free capacity, an overloaded device does not consume fuel/load.
-timer.Create("ZDF_SiegeGrid",1,0,function()
+function S.GridTick()
  if not S.Active() then return end
  local gens=ents.FindByClass("ent_zdf_generator")
  table.sort(gens,function(a,b) return a:EntIndex()<b:EntIndex() end)
@@ -146,7 +146,7 @@ timer.Create("ZDF_SiegeGrid",1,0,function()
    end
   end
  end
-end)
+end
 
 -- Incapacitation uses a real alive player, not forced spectating or a frozen ragdoll.
 -- Crawl is enforced via SetupMove. Combat, shopping, construction and cameras are blocked.
@@ -213,7 +213,7 @@ end)
 hook.Add("PlayerSpawn","ZDF_ClearDownOnSpawn",function(p)
  ClearDown(p);p._zdfFinishDown=nil;p._zdfDownUsed=false;p._zdfReviveImmune=CurTime()+2
 end)
-timer.Create("ZDF_ReviveTick",0.15,0,function()
+function S.ReviveTick()
  for _,p in ipairs(player.GetAll()) do
   if p:Alive() and p:GetNWBool("ZDF_Downed") then
    if CurTime()>=p:GetNWFloat("ZDF_BleedEnd") then ClearDown(p);p._zdfFinishDown=true;p:Kill()
@@ -264,7 +264,7 @@ timer.Create("ZDF_ReviveTick",0.15,0,function()
    end
   end
  end
-end)
+end
 
 -- Recovery stores only registered ammo IDs and a personal owner ID: no arbitrary Lua/entities.
 hook.Add("PlayerDeath","ZDF_PersonalRecovery",function(p)
@@ -319,7 +319,7 @@ hook.Add("EntityTakeDamage","ZDF_BossPlates",function(n,dmg)
   local fx=EffectData();fx:SetOrigin(hit);util.Effect("MetalSpark",fx,true,true)
  end
 end)
-timer.Create("ZDF_SpecialZombieAI",0.5,0,function()
+function S.SpecialAITick()
  if not S.Active() then return end
  for _,n in ipairs(ents.FindByClass("npc_*")) do
   local role=n:GetNWString("ZDF_ZombieRole","")
@@ -362,7 +362,7 @@ timer.Create("ZDF_SpecialZombieAI",0.5,0,function()
    end
   end
  end
-end)
+end
 
 -- Keep economy state across reconnects in the same map session (no login bonuses farm).
 S.Sessions=S.Sessions or {}
@@ -380,3 +380,15 @@ hook.Add("PlayerInitialSpawn","ZDF_SessionLedgerRestore",function(p)
   p:SetNWInt("ZDF_Stims",entry.stims);p:SetNWBool("ZDF_HasWelderKit",entry.welder)
  end)
 end)
+
+-- ИСПРАВЛЕНО («после загрузки сохранения турель перестала стрелять»):
+-- GMod при загрузке сохранения НЕ восстанавливает Lua-таймеры. Все серверные
+-- циклы (энергосеть+автозаряд турелей со складов, ревайв, ИИ особых зомби)
+-- создавались один раз при загрузке Lua-файлов и умирали после загрузки сейва.
+-- Теперь они собраны здесь и повторно создаются из ENT:OnRestore энтити.
+function S.EnsureTimers()
+ timer.Create("ZDF_SiegeGrid",1,0,S.GridTick)
+ timer.Create("ZDF_ReviveTick",0.15,0,S.ReviveTick)
+ timer.Create("ZDF_SpecialZombieAI",0.5,0,S.SpecialAITick)
+end
+S.EnsureTimers()

@@ -44,9 +44,29 @@ function ENT:OnRestore()
     local rt = ZDF.GetRT(self)
     rt.nextShotAt = 0
     rt.nextScanAt = 0
-    rt.pendingReloadFill = false
-    self:SetReloadEndTime(0)
+    rt.lastThinkAt = nil
+    rt.nextDamageSparkAt = nil
+    -- ИСПРАВЛЕНО: если сохранение сделано ВО ВРЕМЯ перезарядки, старый код
+    -- сбрасывал таймер перезарядки, но НЕ досыпал патроны -> турель навсегда
+    -- оставалась «пустой» и не стреляла после загрузки сохранения.
+    -- Корректно завершаем начатую перезарядку (лента/склад уже оплачены
+    -- в момент её старта).
+    if self:GetReloadEndTime() > 0 then
+        if not self:GetIsBroken() then
+            rt.pendingReloadFill = false
+            rt.reloadStage = 0
+            self:SetAmmoCount(self:GetMaxAmmoCount())
+            self:EmitSound("weapons/ar2/ar2_reload_push.wav", 76, 100, 0.95)
+        end
+        self:SetReloadEndTime(0)
+    end
+    if rt.pendingReloadFill == nil then rt.pendingReloadFill = false end
     self:SetLastFireTime(0)
+    -- При загрузке сохранения GMod не восстанавливает Lua-таймеры:
+    -- перезапускаем серверные циклы (склады/энергосеть/ревайв/ИИ зомби).
+    if ZDF and ZDF.Siege and ZDF.Siege.EnsureTimers then
+        ZDF.Siege.EnsureTimers()
+    end
     if self:GetMaxStructHP() <= 0 then
         local mhp = self.DefaultTurretHP or 1400
         self:SetMaxStructHP(mhp)
