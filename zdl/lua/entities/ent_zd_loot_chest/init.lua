@@ -101,7 +101,16 @@ function ENT:DropLootInWorld(activator)
         local spread = (idx - (#items + 1) * 0.5) * 14
         local spawnPos = origin + self:GetRight() * spread
 
-        if it.kind == "cu_med" and WoundSystem and WoundSystem.WorldItems and WoundSystem.WorldItems.SpawnAtPos then
+        if it.kind == "money" then
+            -- ДЕНЬГИ не умеют лежать в мире: сразу открывшему/ближайшему игроку
+            local target = IsValid(activator) and activator or nil
+            if not target then
+                for _, p2 in ipairs(player.GetAll()) do
+                    if IsValid(p2) and p2:Alive() and p2:GetPos():DistToSqr(origin) < (450 * 450) then target = p2 break end
+                end
+            end
+            if target then ZD.Catalog.GiveEntryToPlayer(target, it.class, 2) end
+        elseif it.kind == "cu_med" and WoundSystem and WoundSystem.WorldItems and WoundSystem.WorldItems.SpawnAtPos then
             WoundSystem.WorldItems.SpawnAtPos(spawnPos, Angle(0, math.random(0, 360), 0), it.cuItemId or string.sub(it.class, 8), 100)
         elseif it.kind == "current_ammo" and IsValid(activator) then
             ZD.Catalog.GiveEntryToPlayer(activator, it.class, 2)

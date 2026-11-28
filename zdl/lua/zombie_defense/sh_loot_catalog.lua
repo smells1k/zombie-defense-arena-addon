@@ -304,7 +304,75 @@ if SERVER then
         return false
     end
 
+    -- ZDF: гмодовское (HL2) оружие из лута ИСКЛЮЧЕНО — дефолт-пистолет и так
+    -- выдаётся при респавне, остальное гмод-оружие не выдаём и не продаём.
+    local HL2_NO_LOOT = {
+        weapon_crowbar = true, weapon_stunstick = true, weapon_pistol = true,
+        weapon_357 = true, weapon_smg1 = true, weapon_shotgun = true,
+        weapon_ar2 = true, weapon_crossbow = true, weapon_frag = true,
+        weapon_slam = true, weapon_rpg = true,
+    }
+
+    local function PickFrom(list)
+        if not list or #list == 0 then return nil end
+        return list[math.random(1, #list)]
+    end
+
+    local function ZDFPool(filterFn)
+        local t = {}
+        for _, e in ipairs(ZD.Catalog.GetAllSpawnables()) do
+            if not HL2_NO_LOOT[e.class] and filterFn(e) then t[#t + 1] = e end
+        end
+        return t
+    end
+
+    local function MakeOut(e)
+        if not e then return nil end
+        return { class = e.class, name = e.name, model = e.model, icon = e.icon, tier = e.tier or 1, kind = e.kind or "weapon" }
+    end
+
     function ZD.Catalog.GenerateChestLoot(mode, count, customCsv)
+        -- ZDF-РЕЖИМЫ: жёсткий состав слотов, а НЕ рулетка по общему пулу
+        -- (рулетка давала 3 пушки в наземном ящике вместо припасов).
+        if mode == "ground" or mode == "airdrop" then
+            local money = ZDFPool(function(e) return e.kind == "money" end)
+            local ammo  = ZDFPool(function(e) return e.kind == "ammo" or e.kind == "current_ammo" end)
+            local heals = ZDFPool(function(e) return e.kind == "cu_med" or e.class == "item_healthvial" or e.class == "item_healthkit" or e.class == "item_battery" end)
+            local weps1 = ZDFPool(function(e) return e.kind == "weapon" and e.tier == 1 end)
+            local weps2 = ZDFPool(function(e) return e.kind == "weapon" and e.tier == 2 end)
+            local weps3 = ZDFPool(function(e) return e.kind == "weapon" and e.tier == 3 end)
+
+            local out = {}
+            local function add(e) local o = MakeOut(e) if o then out[#out + 1] = o end end
+
+            if mode == "ground" then
+                -- НАЗЕМНЫЙ ЯЩИК = ЛУТ: деньги ВСЕГДА, патроны/медицина обычно,
+                -- ОРУЖИЕ ОЧЕНЬ РЕДКО (~8%, только дешёвый тир-1)
+                add(PickFrom(money))
+                if math.Rand(0, 1) < 0.75 then add(PickFrom(ammo)) end
+                if math.Rand(0, 1) < 0.60 then add(PickFrom(heals)) end
+                if math.Rand(0, 1) < 0.35 then add(PickFrom(ammo)) end
+                if math.Rand(0, 1) < 0.25 then add(PickFrom(heals)) end
+                if math.Rand(0, 1) < 0.08 then add(PickFrom(weps1)) end
+            else
+                -- ВОЗДУШНЫЙ ДРОП: ОРУЖИЕ ГАРАНТИРОВАНО (тир 1/2/3 = 50/35/15),
+                -- + деньги, патроны, иногда медицина и второй ствол
+                local r = math.Rand(0, 1)
+                if r < 0.50 then add(PickFrom(weps1))
+                elseif r < 0.85 then add(PickFrom(weps2))
+                else add(PickFrom(weps3)) end
+                add(PickFrom(money))
+                add(PickFrom(ammo))
+                if math.Rand(0, 1) < 0.45 then add(PickFrom(heals)) end
+                if math.Rand(0, 1) < 0.30 then add(PickFrom(money)) end
+                if math.Rand(0, 1) < 0.25 then add(PickFrom(math.random(2) == 1 and weps1 or weps2)) end
+            end
+
+            if #out == 0 then add(PickFrom(money)) end
+            return out
+        end
+
+        -- ОСТАЛЬНЫЕ РЕЖИМЫ zdl (custom/med/ammo/tier1..3) — как раньше
         count = math.Clamp(tonumber(count) or 3, 1, 6)
         local all = ZD.Catalog.GetAllSpawnables()
         local pool = {}
@@ -328,30 +396,6 @@ if SERVER then
                     table.insert(pool, e)
                 end
             end
-        elseif mode == "ground" then
-            -- НАЗЕМНЫЕ ЯЩИКИ ZDF: припасы и деньги, ОРУЖИЕ ОЧЕНЬ РЕДКО (tier1)
-            for _, e in ipairs(all) do
-                if e.kind == "money" then
-                    table.insert(pool, e); table.insert(pool, e); table.insert(pool, e); table.insert(pool, e)
-                elseif e.kind == "ammo" or e.kind == "current_ammo"
-                    or e.class == "item_healthvial" or e.class == "item_healthkit" or e.class == "item_battery" then
-                    table.insert(pool, e); table.insert(pool, e)
-                elseif e.kind == "weapon" and e.tier == 1 then
-                    table.insert(pool, e) -- редкий шанс дешёвого оружия
-                end
-            end
-        elseif mode == "airdrop" then
-            -- ВОЗДУШНЫЙ ДРОП ZDF: ОРУЖИЕ с высокой вероятностью + деньги/патроны
-            for _, e in ipairs(all) do
-                if e.kind == "weapon" then
-                    local w = (e.tier == 1 and 7) or (e.tier == 2 and 5) or 4
-                    for _ = 1, w do table.insert(pool, e) end
-                elseif e.kind == "money" then
-                    table.insert(pool, e); table.insert(pool, e)
-                elseif e.kind == "ammo" or e.kind == "current_ammo" then
-                    table.insert(pool, e)
-                end
-            end
         else
             local targetTier = 1
             if mode == "tier2" then targetTier = 2
@@ -360,7 +404,7 @@ if SERVER then
             for _, e in ipairs(all) do
                 if e.kind == "weapon" and e.tier == targetTier then
                     table.insert(pool, e)
-                    table.insert(pool, e) -- weight weapons higher
+                    table.insert(pool, e)
                 elseif (e.kind == "ammo" or e.kind == "current_ammo" or e.kind == "entity" or e.kind == "cu_med") and e.tier <= targetTier then
                     table.insert(pool, e)
                 end

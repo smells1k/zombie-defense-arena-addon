@@ -348,6 +348,21 @@ hook.Add("InitPostEntity", "ZDF_WaveRestore", function()
     end
 end)
 
+-- СБРОС ВОЛНЫ на 1 (админ): + удаление сохранённого номера волны
+concommand.Add("zdf_wave_reset", function(ply)
+    if IsValid(ply) and not ply:IsAdmin() then return end
+    waveState.wave = 1
+    waveState.phase = "prep"
+    waveState.phaseEnd = CurTime() + cvPrepSec:GetInt()
+    SyncWaveGlobals()
+    local wf = "zdf_progress/wave_" .. game.GetMap() .. ".txt"
+    if file.Exists(wf, "DATA") then file.Delete(wf) end
+    print("[ZDF] Волна сброшена на 1" .. (IsValid(ply) and (" игроком " .. ply:Nick()) or "") )
+    for _, p2 in ipairs(player.GetAll()) do
+        p2:ChatPrint("[Волна] Сброс: начинаем с волны 1. Подготовка...")
+    end
+end)
+
 timer.Create("ZDF_GM_WaveDirectorTick", 1.0, 0, function()
     if not cvWavesOn:GetBool() then
         SetGlobalString("ZDF_WavePhase", "off")

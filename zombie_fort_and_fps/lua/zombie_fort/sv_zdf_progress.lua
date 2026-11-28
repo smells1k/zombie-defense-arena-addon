@@ -179,4 +179,53 @@ concommand.Add("zdf_progress_reset", function(p)
     p:ChatPrint("[Прогресс] Сброшен (деньги начнутся со стартовых).")
 end)
 
-print("[ZDF] sv_zdf_progress.lua загружен: деньги/ленты сохраняются между картами")
+-- ---------------------------------------------------------------------------
+-- СБРОСЫ (по запросу «а можно как-то сбрасывать прогресс»):
+--   zdf_progress_reset — сброс СВОИХ денег/лент (было)
+--   zdf_builds_clear   — стереть постройки с карты и из сохранения (админ)
+--   zdf_wave_reset     — сброс волны на 1 (админ; в гейммоде)
+--   zdf_wipe_all       — ПОЛНЫЙ сброс: деньги/ленты ВСЕХ, постройки, волна
+--                        (superadmin или серверная консоль)
+-- ---------------------------------------------------------------------------
+concommand.Add("zdf_builds_clear", function(p)
+    if IsValid(p) and not p:IsAdmin() then p:ChatPrint("[Прогресс] Только для админов.") return end
+    local n = 0
+    for _, e in ipairs(ents.GetAll()) do
+        if IsValid(e) and BUILD_CLASSES[e:GetClass()] then e:Remove() n = n + 1 end
+    end
+    if file.Exists(BuildFile(), "DATA") then file.Delete(BuildFile()) end
+    local msg = "[Прогресс] Постройки стёрты с карты и из сохранения (" .. n .. " шт.)."
+    print(msg)
+    if IsValid(p) then p:ChatPrint(msg) end
+end)
+
+concommand.Add("zdf_wipe_all", function(p)
+    if IsValid(p) and not p:IsSuperAdmin() then
+        p:ChatPrint("[Прогресс] Нужен superadmin (или запуск с серверной консоли).")
+        return
+    end
+    -- 1) постройки: с карты
+    for _, e in ipairs(ents.GetAll()) do
+        if IsValid(e) and BUILD_CLASSES[e:GetClass()] then e:Remove() end
+    end
+    -- 2) ВСЕ файлы прогресса: деньги/ленты игроков, постройки, волна
+    for _, f in ipairs(file.Find("zdf_progress/*.txt", "DATA")) do
+        file.Delete("zdf_progress/" .. f)
+    end
+    -- 3) живые игроки: стартовый баланс, ленты 0
+    local start = GetConVar("zdf_start_cash") and GetConVar("zdf_start_cash"):GetInt() or 900
+    for _, pl in ipairs(player.GetAll()) do
+        if ZDF.Economy and ZDF.Economy.SetCash then ZDF.Economy.SetCash(pl, start) end
+        if ZDF.Economy and ZDF.Economy.SetBelts then ZDF.Economy.SetBelts(pl, 0) end
+        pl:SetNWInt("ZDF_Cash", start)
+    end
+    -- 4) волна на 1 (команда из гейммода)
+    if concommand.GetTable and concommand.GetTable()["zdf_wave_reset"] then
+        game.ConsoleCommand("zdf_wave_reset\n")
+    end
+    local msg = "[Прогресс] ПОЛНЫЙ СБРОС выполнен: деньги/ленты/постройки/волна обнулены."
+    print(msg)
+    for _, pl in ipairs(player.GetAll()) do pl:ChatPrint(msg) end
+end)
+
+print("[ZDF] sv_zdf_progress.lua загружен: деньги/ленты/постройки/волна; сбросы: zdf_progress_reset / zdf_builds_clear / zdf_wave_reset / zdf_wipe_all")
