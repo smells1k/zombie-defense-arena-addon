@@ -8,16 +8,17 @@
 ZDF = ZDF or {}
 
 -- Диапазоны цен по категориям (мин..макс)
+-- ПОРЕЗЕНО ~35% после «очень дорого» (взрывчатка/снайперки всё ещё у верха)
 ZDF.BuyRanges = {
-    utility = { 100, 300 },  -- припасы/аптечки/маски/фонари/инструменты
-    melee   = { 150, 400 },  -- ближний бой
-    pistol  = { 200, 500 },
-    nade    = { 250, 1600 }, -- гранаты/взрывчатка: до максимума!
-    smg     = { 400, 800 },
-    shotgun = { 500, 950 },
-    rifle   = { 600, 1100 },
-    mg      = { 800, 1300 },
-    sniper  = { 900, 1600 }, -- сильные снайперки тоже у максимума
+    utility = { 60, 200 },   -- припасы/аптечки/маски/фонари/инструменты
+    melee   = { 100, 300 },  -- ближний бой
+    pistol  = { 150, 400 },
+    nade    = { 180, 1200 }, -- гранаты/взрывчатка: до максимума!
+    smg     = { 300, 600 },
+    shotgun = { 400, 750 },
+    rifle   = { 500, 900 },
+    mg      = { 650, 1000 },
+    sniper  = { 700, 1200 }, -- сильные снайперки тоже у максимума
 }
 
 ZDF.BuyTierNames = {
@@ -143,12 +144,12 @@ function ZDF.BuyPrice(sw, cls)
     -- сильные снайперки и взрывчатка жмутся к верху диапазона
     if tier == "sniper" then
         local dmg = tonumber(sw and sw.Primary and sw.Primary.Damage) or 0
-        if dmg >= 100 then mn = 1300 end
+        if dmg >= 100 then mn = 1000 end
     elseif tier == "nade" then
         local tag = L(cls) .. " " .. L(sw and sw.PrintName)
         if string.find(tag,"rocket") or string.find(tag,"rpg") or string.find(tag,"m79")
            or string.find(tag," launcher") or string.find(tag,"c4") or string.find(tag,"claymore")
-           or string.find(tag,"bazooka") or string.find(tag,"thumper") then mn = 1200 end
+           or string.find(tag,"bazooka") or string.find(tag,"thumper") then mn = 900 end
     end
 
     local h = 0

@@ -29,6 +29,24 @@ local function Blocked(cls)
 end
 ZDF = ZDF or {}
 ZDF.BuyBlocked = Blocked
+
+-- ГМОДОВСКОЕ (HL2) ОРУЖИЕ У ТОРГОВЦА НЕ ПРОДАЁТСЯ
+local HL2_EXCLUDE = {
+    weapon_pistol = true, weapon_357 = true, weapon_smg1 = true, weapon_ar2 = true,
+    weapon_shotgun = true, weapon_crossbow = true, weapon_rpg = true, weapon_frag = true,
+    weapon_slam = true, weapon_crowbar = true, weapon_physcannon = true, weapon_physgun = true,
+    gmod_tool = true, gmod_camera = true, weapon_zdf_builder = true, weapon_zdf_pistol = true,
+}
+ZDF_HL2_EXCLUDE = HL2_EXCLUDE
+
+-- КАТЕГОРИИ, ТРЕБУЮЩИЕ ТОРГОВЦА: любое боевое оружие/гранаты/ножи.
+-- Патроны и снаряжение (equipment) — всегда доступны.
+local TRADER_ONLY_TIER = { pistol = true, smg = true, shotgun = true, rifle = true, mg = true, sniper = true, nade = true, melee = true }
+
+local function NeedTrader(tierOrCat)
+    return TRADER_ONLY_TIER[tierOrCat] or false
+end
+
 local cvAmmoPrice = CreateConVar("zdf_ammo_price", "50", { FCVAR_ARCHIVE },
     "Цена закупки боеприпасов в B-меню")
 
@@ -89,6 +107,13 @@ net.Receive("ZDF_BuyItem", function(_, ply)
     if ZDF.BuyPrice then price, tier = ZDF.BuyPrice(sw, class) end
     price = price or cvSbPrice:GetInt()
 
+    -- ТОРГОВЕЦ: боевое оружие покупается ТОЛЬКО пока торговец на карте
+    if NeedTrader(tier) and not GetGlobalBool("ZDF_TraderHere", false) then
+        ply:PrintMessage(HUD_PRINTCENTER, "Оружие продаёт ТОРГОВЕЦ — он приезжает после волны!")
+        ply:EmitSound("buttons/button10.wav", 55, 120, 0.7)
+        return
+    end
+
     if ply:HasWeapon(class) then
         local w = ply:GetWeapon(class)
         if IsValid(w) and w:GetPrimaryAmmoType() and w:GetPrimaryAmmoType() >= 0 then
@@ -120,6 +145,13 @@ net.Receive("ZDF_BuyItem", function(_, ply)
 
     if ply:HasWeapon(class) then
         ply:ChatPrint("[Магазин] Это оружие уже есть.")
+        return
+    end
+
+    -- ТОРГОВЕЦ: снаряжение (броня и пр.) доступно всегда, оружие — у торговца
+    if item.category ~= "equipment" and not GetGlobalBool("ZDF_TraderHere", false) then
+        ply:PrintMessage(HUD_PRINTCENTER, "Оружие продаёт ТОРГОВЕЦ — он приезжает после волны!")
+        ply:EmitSound("buttons/button10.wav", 55, 120, 0.7)
         return
     end
 
@@ -179,7 +211,8 @@ local function CollectPriceList()
                 and cls ~= "weapon_base"
                 and not string.find(cls, "^gmod_")
                 and not string.find(cls, "^weapon_css_")
-                and not string.find(cls, "_base$") then
+                and not string.find(cls, "_base$")
+                and not HL2_EXCLUDE[cls] then
                 local sw = weapons.GetStored(cls)
                 if sw and not Blocked(cls) then
                     local price, tier = ZDF.BuyPrice(sw, cls)

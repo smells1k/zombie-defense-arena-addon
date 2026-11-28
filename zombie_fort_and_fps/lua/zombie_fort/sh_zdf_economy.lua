@@ -7,7 +7,10 @@ local cvKillReward = CreateConVar("zdf_siege_kill_reward", "40",  FCVAR_ARCHIVE 
 -- МИГРАЦИЯ: у играющих со старым дефолтом $14 FCVAR_ARCHIVE сохранил 14 —
 -- один раз поднимаем до нового дефолта (если ты сам ставил другую цифру,
 -- подними и её — это старый «нищий» дефолт, а не твоя настройка)
-if cvKillReward:GetInt() <= 14 then cvKillReward:SetInt(40) end
+-- МИГРАЦИИ дефолтов: 14 -> 40 (ч.17), 40 -> 34 (ч.22, «денег слишком много»).
+-- Ручные значения игрока НЕ трогаем (мигрируем только точные прошлые дефолты).
+if cvKillReward:GetInt() <= 14 then cvKillReward:SetInt(34)
+elseif cvKillReward:GetInt() == 40 then cvKillReward:SetInt(34) end
 
 -- Elevated Survival Shop Catalog (Weather & Weapon Tabs Removed — Weapons are on Paid Weapon Spawners!)
 ZDF.Economy.ShopItems = {
@@ -128,7 +131,8 @@ if SERVER then
         local turretKill=IsValid(victim._zdfLastTurretEnt) and CurTime()-(victim._zdfLastTurretHit or 0)<1
         -- Турельная добыча больше не нищая: 0.45 -> 0.75 (турели — главный DPS,
         -- а денег с них почти не было; ручные убийства всё ещё платят больше)
-        local mult=turretKill and 0.75 or 1
+        -- «денег слишком много»: турельная добыча чуть порезана (0.75 -> 0.68)
+        local mult=turretKill and 0.68 or 1
         local total = math.max(1,math.floor((base + bonus + streakBonus)*mult*(ZDF.Siege and ZDF.Siege.RewardScale:GetFloat() or 1)))
         ZDF.Economy.AddCash(ownerPly, total)
         if streakBonus > 0 then

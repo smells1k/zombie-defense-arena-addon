@@ -39,6 +39,7 @@ local function BuildSandboxItems()
             and not string.find(cls, "^gmod_")
             and not string.find(cls, "^weapon_css_")
             and not string.find(cls, "_base$")
+            and not (ZDF_HL2_EXCLUDE and ZDF_HL2_EXCLUDE[cls])
             and not (ZDF.BuyBlocked and ZDF.BuyBlocked(cls)) then
             local sw = weapons.GetStored(cls)
             local nm = (sw and sw.PrintName) or w.PrintName or cls
@@ -120,6 +121,9 @@ function ZDF_BuyMenu_Toggle()
         surface.DrawOutlinedRect(0, 0, w, h, 2)
         draw.SimpleText("МАГАЗИН ОРУЖИЯ [B] — КАТАЛОГ CS:S + ВСЁ ОРУЖИЕ SANDBOX", "ZDF_BM_Medium", 20, 22, Color(95, 240, 155), TEXT_ALIGN_LEFT, TEXT_ALIGN_CENTER)
         draw.SimpleText("БАЛАНС: $" .. string.Comma(Money(ply)), "ZDF_BM_Medium", w - 20, 22, Color(120, 255, 160), TEXT_ALIGN_RIGHT, TEXT_ALIGN_CENTER)
+        local traderHere = GetGlobalBool("ZDF_TraderHere", false)
+        draw.SimpleText(traderHere and "🛒 ТОРГОВЕЦ НА КАРТЕ — ОРУЖИЕ ДОСТУПНО" or "Торговца нет: оружие у него после волны",
+            "ZDF_BM_Small", w * 0.5, 22, traderHere and Color(120, 255, 160) or Color(255, 190, 110), TEXT_ALIGN_CENTER, TEXT_ALIGN_CENTER)
         surface.SetDrawColor(86, 224, 142, 70)
         surface.DrawLine(16, 44, w - 16, 44)
     end
@@ -269,8 +273,31 @@ function ZDF_BuyMenu_Toggle()
         local rawItems
         if catKey == "sb_all" then
             rawItems = BuildSandboxItems()
+            -- без торговца из «всего оружия» видны только припасы
+            if not GetGlobalBool("ZDF_TraderHere", false) then
+                local filtered = {}
+                for _, it in ipairs(rawItems) do
+                    if it.tier == "utility" then filtered[#filtered + 1] = it end
+                end
+                rawItems = filtered
+            end
         else
             rawItems = (CSS_CFG and CSS_CFG.GetItemsForCategory) and CSS_CFG.GetItemsForCategory(catKey, ply:Team()) or {}
+        end
+
+        -- ОРУЖИЕ БЕЗ ТОРГОВЦА: вкладка заменяется объяснением
+        local WEAPON_CATS = { pistols = true, shotguns = true, smgs = true, rifles = true, mg = true }
+        if WEAPON_CATS[catKey] and not GetGlobalBool("ZDF_TraderHere", false) then
+            local lb = midCol:Add("DButton")
+            lb:Dock(TOP) lb:DockMargin(8, 6, 8, 0) lb:SetTall(math.floor(72 * s)) lb:SetText("")
+            lb.Paint = function(pnl, w, h)
+                draw.RoundedBox(6, 0, 0, w, h, Color(48, 34, 20, 235))
+                draw.SimpleText("оружие продаёт ТОРГОВЕЦ", "ZDF_BM_Medium", 12, h * 0.35, Color(255, 200, 110), TEXT_ALIGN_LEFT, TEXT_ALIGN_CENTER)
+                draw.SimpleText("он приезжает после отражённой волны (65%)", "ZDF_BM_Small", 12, h * 0.68, Color(200, 185, 165), TEXT_ALIGN_LEFT, TEXT_ALIGN_CENTER)
+            end
+            currentItems = {}
+            SetPreviewItem(nil)
+            return
         end
 
         local idx = 1

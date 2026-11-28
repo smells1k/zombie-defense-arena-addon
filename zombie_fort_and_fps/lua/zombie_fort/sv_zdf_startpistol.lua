@@ -56,9 +56,22 @@ hook.Add("PostPlayerSpawn", "ZDF_StartPistolGive", function(ply)
                 end
             end
         else
-            -- ещё не выбрал: временно «Страж» и сразу меню выбора
-            if not ply:HasWeapon("weapon_zdf_pistol") then ply:Give("weapon_zdf_pistol") end
-            OfferMenu(ply)
+            -- ещё не выбрал: ДЕФОЛТ глок/юсп из CS:S (совет игрока), меню не навязываем
+            local def = "weapon_css_glock"
+            if not weapons.GetStored(def) then def = "weapon_css_usp" end
+            if not weapons.GetStored(def) then def = "weapon_zdf_pistol" end
+            if not ply:HasWeapon(def) then
+                ply:Give(def)
+                local w = ply:GetWeapon(def)
+                if IsValid(w) and w:GetPrimaryAmmoType() and w:GetPrimaryAmmoType() >= 0 then
+                    local clip = tonumber(w.Primary and w.Primary.ClipSize) or 18
+                    ply:GiveAmmo(clip * 5, w:GetPrimaryAmmoType(), true)
+                end
+            end
+            if not ply._zdfPistolHinted then
+                ply._zdfPistolHinted = true
+                ply:ChatPrint("[Пистолет] Выдан дефолтный Glock. Сменить стартовый пистолет на любой из аддонов: zdf_startpistol")
+            end
         end
     end)
 end)

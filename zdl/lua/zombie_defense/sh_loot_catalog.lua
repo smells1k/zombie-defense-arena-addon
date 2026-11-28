@@ -28,6 +28,10 @@ ZD.Catalog.SupplyItems = {
     { class = "item_ammo_crossbow",   name = "Раскалённые болты арбалета",   model = "models/items/crossbowrounds.mdl",          tier = 3, kind = "ammo", ammoType = "XBowBolt", amount = 6  },
     { class = "item_rpg_round",       name = "Ракета для РПГ",               model = "models/weapons/w_missile_closed.mdl",      tier = 3, kind = "ammo", ammoType = "RPG_Round",amount = 2  },
     { class = "zd_universal_ammo",    name = "Боекомплект к текущему оружию",model = "models/items/boxmrounds.mdl",              tier = 1, kind = "current_ammo", clips = 3 },
+    -- ДЕНЬЖНЫЕ ПАЧКИ: лут ящиков и воздушных дропов (ZDF экономика)
+    { class = "zd_money_small", name = "Пачка мелких денег ($150)",   model = "models/props_junk/cardboard_box004a.mdl",            tier = 1, kind = "money", amount = 150 },
+    { class = "zd_money_mid",   name = "Пачка денег ($300)",          model = "models/props_junk/cardboard_box001a.mdl",            tier = 2, kind = "money", amount = 300 },
+    { class = "zd_money_large", name = "Большая пачка денег ($550)",  model = "models/props_c17/suitCase_passenger_physics.mdl",    tier = 3, kind = "money", amount = 550 },
 }
 
 ZD.Catalog.ChestModels = {
@@ -233,6 +237,17 @@ if SERVER then
             ply:GiveAmmo(entry.amount or 30, entry.ammoType, false)
             ply:EmitSound("items/ammo_pickup.wav", 65, 100, 0.85)
             return true
+        elseif entry.kind == "money" then
+            -- ДЕНЬГИ: в экономику ZDF (fallback: NW)
+            local amt = math.max(0, math.floor(tonumber(entry.amount) or 150))
+            if ZDF and ZDF.Economy and ZDF.Economy.AddCash then
+                ZDF.Economy.AddCash(ply, amt)
+            else
+                ply:SetNWInt("ZDF_Cash", ply:GetNWInt("ZDF_Cash", 0) + amt)
+            end
+            ply:EmitSound("ambient/levels/labs/coinslot1.wav", 62, 110, 0.85)
+            ply:ChatPrint("[Лут] +" .. amt .. "$ из пачки денег!")
+            return true
         elseif entry.kind == "entity" then
             if entry.class == "item_healthvial" then
                 ply:SetHealth(math.min(ply:GetMaxHealth(), ply:Health() + 15))
@@ -310,6 +325,30 @@ if SERVER then
         elseif mode == "ammo" then
             for _, e in ipairs(all) do
                 if e.kind == "ammo" or e.kind == "current_ammo" or e.class == "weapon_frag" then
+                    table.insert(pool, e)
+                end
+            end
+        elseif mode == "ground" then
+            -- НАЗЕМНЫЕ ЯЩИКИ ZDF: припасы и деньги, ОРУЖИЕ ОЧЕНЬ РЕДКО (tier1)
+            for _, e in ipairs(all) do
+                if e.kind == "money" then
+                    table.insert(pool, e); table.insert(pool, e); table.insert(pool, e); table.insert(pool, e)
+                elseif e.kind == "ammo" or e.kind == "current_ammo"
+                    or e.class == "item_healthvial" or e.class == "item_healthkit" or e.class == "item_battery" then
+                    table.insert(pool, e); table.insert(pool, e)
+                elseif e.kind == "weapon" and e.tier == 1 then
+                    table.insert(pool, e) -- редкий шанс дешёвого оружия
+                end
+            end
+        elseif mode == "airdrop" then
+            -- ВОЗДУШНЫЙ ДРОП ZDF: ОРУЖИЕ с высокой вероятностью + деньги/патроны
+            for _, e in ipairs(all) do
+                if e.kind == "weapon" then
+                    local w = (e.tier == 1 and 7) or (e.tier == 2 and 5) or 4
+                    for _ = 1, w do table.insert(pool, e) end
+                elseif e.kind == "money" then
+                    table.insert(pool, e); table.insert(pool, e)
+                elseif e.kind == "ammo" or e.kind == "current_ammo" then
                     table.insert(pool, e)
                 end
             end

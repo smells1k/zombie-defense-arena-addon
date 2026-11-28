@@ -8,6 +8,10 @@ util.AddNetworkString("ZDF_GM_OpenClassMenu")
 -- Map-Selection-Only ConVars (read & locked when map boots!)
 local cvSandboxMenu = CreateConVar("zdf_gm_sandbox_mode",  "0",   FCVAR_ARCHIVE + FCVAR_REPLICATED, "Set ONLY in Map Selection Menu before starting map.", 0, 1)
 local cvWavesOn     = CreateConVar("zdf_gm_waves_enabled", "1",   FCVAR_ARCHIVE + FCVAR_REPLICATED, "Enable automatic zombie siege waves.", 0, 1)
+
+-- СОХРАНЕНИЕ ВОЛНЫ: номер волны пишется после каждой отражённой волны и
+-- восстанавливается при загрузке карты (zdf_save_wave 0 — отключить)
+local cvSaveWave = CreateConVar("zdf_save_wave", "1", FCVAR_ARCHIVE, "Сохранять номер волны между картами", 0, 1)
 local cvPrepSec     = CreateConVar("zdf_gm_prep_seconds",  "75",  FCVAR_ARCHIVE + FCVAR_REPLICATED, "Preparation seconds between waves.", 15, 180)
 local cvDiff        = CreateConVar("zdf_gm_difficulty",    "1",   FCVAR_ARCHIVE + FCVAR_REPLICATED, "Wave difficulty 1..3.", 1, 3)
 local cvStartMoney  = CreateConVar("zdf_gm_start_cash",    "900", FCVAR_ARCHIVE + FCVAR_REPLICATED, "Starting $ cash in survival gamemode.", 100, 20000)
@@ -327,6 +331,23 @@ local function SpawnWaveZombie(waveNum, diff)
     return true
 end
 
+-- ВОССТАНОВЛЕНИЕ ВОЛНЫ после перезапуска карты: продолжаем с сохранённой
+hook.Add("InitPostEntity", "ZDF_WaveRestore", function()
+    if not cvSaveWave:GetBool() then return end
+    local f = "zdf_progress/wave_" .. game.GetMap() .. ".txt"
+    if not file.Exists(f, "DATA") then return end
+    local t = util.JSONToTable(file.Read(f, "DATA") or "")
+    if t and tonumber(t.wave) and tonumber(t.wave) > 1 then
+        waveState.wave = math.floor(tonumber(t.wave))
+        waveState.phase = "prep"
+        waveState.phaseEnd = CurTime() + cvPrepSec:GetInt()
+        print("[ZDF] Волна восстановлена: продолжаем с волны " .. waveState.wave)
+        for _, p in ipairs(player.GetAll()) do
+            p:ChatPrint("[Прогресс] Волна восстановлена: продолжаем с волны " .. waveState.wave)
+        end
+    end
+end)
+
 timer.Create("ZDF_GM_WaveDirectorTick", 1.0, 0, function()
     if not cvWavesOn:GetBool() then
         SetGlobalString("ZDF_WavePhase", "off")
@@ -379,6 +400,11 @@ timer.Create("ZDF_GM_WaveDirectorTick", 1.0, 0, function()
             waveState.phase = "prep"
             waveState.phaseEnd = now + cvPrepSec:GetInt()
             SyncWaveGlobals()
+            -- СОХРАНЕНИЕ ВОЛНЫ: продолжим с этой волны после перезапуска карты
+            if cvSaveWave:GetBool() then
+                file.CreateDir("zdf_progress")
+                file.Write("zdf_progress/wave_" .. game.GetMap() .. ".txt", util.TableToJSON({ wave = waveState.wave }, true))
+            end
         end
     end
 end)
