@@ -208,7 +208,9 @@ hook.Add("ZDF_ExtraContextButtons","ZDF_SiegeButtons",function(e,add)
  if not S.Active() then return end
  local p=LocalPlayer()
  add("АВАРИЙНЫЙ РЕМОНТ — $"..S.Cost(p,65),"2 секунды, не выше 60% HP, кулдаун 12 сек","siege_patch")
- if S.Loads[e:GetClass()] then
+ if S.Loads[e:GetClass()] and S.Power and S.Power:GetBool() then
+  -- Кнопка видна ТОЛЬКО когда электросеть включена (zdf_power_required 1):
+  -- по умолчанию питание отключено и эта кнопка только мусорила в меню.
   add(e:GetNWBool("ZDF_PowerOff") and "ВКЛЮЧИТЬ ПИТАНИЕ" or "ОТКЛЮЧИТЬ ПИТАНИЕ","Освобождает мощность генератора","siege_power")
  end
  if e:GetClass()=="ent_zdf_generator" then
