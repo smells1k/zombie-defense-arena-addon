@@ -81,9 +81,9 @@ function GM:ApplyClassLoadout(ply)
     end
 
     ply:Give("weapon_crowbar")
-    ply:Give("weapon_pistol")
+    -- HL2 9mm был слаб (дамаг ~8, урон не ощущался) — свой усиленный пистолет
+    ply:Give("weapon_zdf_pistol")
     ply:Give("weapon_zdf_builder")
-    ply:GiveAmmo(72, "Pistol", true)
 
     if cid == "engineer" then
         -- Engineer welding speed is a class perk, not a farmable inventory item.
@@ -137,7 +137,15 @@ net.Receive("ZDF_GM_SelectClass", function(_, ply)
     if CurTime()<(ply._zdfLastClassSwap or 0) then return end
     ply._zdfLastClassSwap=CurTime()+2
     ply._zdfPendingClass=cid
-    ply:ChatPrint("[Класс] "..ZDF_SURV_CLASSES[cid].name.." будет применён при следующем возрождении. Смена класса не пополняет ресурсы.")
+    -- КЛАСС ПРИМЕНЯЕТСЯ СРАЗУ: выдаём хп/броню/снаряжение на живого игрока
+    -- (раньше ждали респавна — игрока это бесило). Ресурсы классов не пополняются.
+    local gm = gmod.GetGamemode and gmod.GetGamemode() or GM
+    if ply:Alive() and GM and GM.ApplyClassLoadout then
+        GM.ApplyClassLoadout(ply)
+        ply:ChatPrint("[Класс] "..ZDF_SURV_CLASSES[cid].name.." применён СРАЗУ (снаряжение обновлено).")
+    else
+        ply:ChatPrint("[Класс] "..ZDF_SURV_CLASSES[cid].name.." будет применён при возрождении.")
+    end
 end)
 
 -- Class passive damage bonuses (Assault +20% bullet dmg, SpecOps +30% headshot/blast dmg)
@@ -284,8 +292,13 @@ local function SpawnWaveZombie(waveNum, diff)
     npc:Spawn()
     npc:Activate()
 
-    local hpMult = (1.0 + (waveNum - 1) * 0.14) * (0.75 + diff * 0.25)
-    local newHP = math.Round(math.max(65, npc:GetMaxHealth()) * hpMult)
+    -- БЫЛО (1 + (wave-1)*0.14) без потолка: к 20-й волне множитель 3.7+ и зомби
+    -- не убивались даже барреттом. Теперь: рост 0.075/волну, ЖЁСТКИЙ ПОТОЛОК
+    -- множителя 2.4 + конвар zdf_zombie_hp_scale.
+    local hpScaleCv = GetConVar("zdf_zombie_hp_scale")
+    local hpMult = math.min(2.4, (1.0 + (waveNum - 1) * 0.075) * (0.75 + diff * 0.25))
+        * (hpScaleCv and hpScaleCv:GetFloat() or 1)
+    local newHP = math.Round(math.max(50, npc:GetMaxHealth()) * hpMult)
     npc:SetMaxHealth(newHP)
     npc:SetHealth(newHP)
 

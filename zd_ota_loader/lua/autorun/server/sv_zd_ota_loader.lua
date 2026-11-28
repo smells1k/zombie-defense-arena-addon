@@ -132,10 +132,19 @@ local function DownloadNext()
         return
     end
 
-    http.Fetch(pending.base .. rel,
+    -- Файлы аддонов лежат в КОРНЕ репозитория, а НЕ в ota/: manifest.txt — в ota/,
+    -- поэтому из базового адреса отрезаем хвост "ota/" (иначе качается страница
+    -- «404: Not Found», которая сохранялась в кэш и валилась с
+    -- "unexpected symbol near '404'").
+    local fileBase = string.find(pending.base, "ota/$") and string.gsub(pending.base, "ota/$", "") or pending.base
+    http.Fetch(fileBase .. rel,
         function(body)
-            if #body == 0 then
-                Log("ПРЕДУПРЕЖДЕНИЕ: " .. rel .. " скачался пустым (проверь файл на GitHub)")
+            -- ГАРД: пустое тело / страница 404 / HTML в кэш НЕ попадают
+            if #body == 0 or string.find(body, "^404") or string.find(body, "^<!DOCTYPE") or string.find(body, "^<html") then
+                Log("ПРЕДУПРЕЖДЕНИЕ: " .. rel .. " не скачался (404/пусто) — пропущен, в кэш НЕ сохранён")
+                pending.next = pending.next + 1
+                DownloadNext()
+                return
             end
             file.Write(FlatName(rel), body)
             if cvDebug:GetBool() then Log("скачан: " .. rel .. " (" .. #body .. " байт)") end

@@ -1,26 +1,23 @@
 -- ============================================================================
--- ZDF — ЦЕНООБРАЗОВАНИЕ МАГАЗИНА [B] ДЛЯ ОРУЖИЯ SANDBOX (shared: сервер+клиент)
--- Цена определяется по КАТЕГОРИИ оружия (у M9K это Category, у остальных —
--- имя/класс и характеристики), а не одной цифрой на всё:
---   припасы/медицина $100 • ножи $150 • гранаты $250 • пистолеты $300
---   ПП $500 • дробовики $600 • винтовки $700 • пулемёты $800 • снайперки $1000
---
--- ВАЖНО: с v19 цены, которые показывает меню, присылает СЕРВЕР
--- (sv_zdf_buymenu.lua, net ZDF_BuyPrices) — этот файл служит ему расчётом,
--- а клиенту — только резервом до первого прихода списка.
+-- ZDF — ЦЕНООБРАЗОВАНИЕ МАГАЗИНА [B] (shared). Требование игрока:
+-- НИКАКИХ трёх фиксированных цен — у КАЖДОГО оружия своя цена, стабильный
+-- «рандом» в диапазоне категории (хэш по классу => цена одинакова у всех
+-- и в каждой сессии). Общий диапазон 200–1600; до верха доходят ВЗРЫВЧАТКА
+-- и самые мощные снайперки. Припасы — самые дешёвые.
 -- ============================================================================
 ZDF = ZDF or {}
 
-ZDF.BuyTiers = {
-    utility = 100,  -- припасы/аптечки/стимы/маски/факелы/инструменты
-    melee   = 150,  -- ближний бой
-    nade    = 250,  -- гранаты/взрывчатка
-    pistol  = 300,
-    smg     = 500,
-    shotgun = 600,
-    rifle   = 700,
-    mg      = 800,
-    sniper  = 1000,
+-- Диапазоны цен по категориям (мин..макс)
+ZDF.BuyRanges = {
+    utility = { 100, 300 },  -- припасы/аптечки/маски/фонари/инструменты
+    melee   = { 150, 400 },  -- ближний бой
+    pistol  = { 200, 500 },
+    nade    = { 250, 1600 }, -- гранаты/взрывчатка: до максимума!
+    smg     = { 400, 800 },
+    shotgun = { 500, 950 },
+    rifle   = { 600, 1100 },
+    mg      = { 800, 1300 },
+    sniper  = { 900, 1600 }, -- сильные снайперки тоже у максимума
 }
 
 ZDF.BuyTierNames = {
@@ -85,9 +82,7 @@ end
 function ZDF.BuyTierOf(sw, cls)
     local tag = L(cls) .. " " .. L(sw and sw.PrintName)
 
-    -- 0) УТИЛИТАРНЫЕ ПРИПАСЫ — ищем ДО всего остального: маски, факелы,
-    --    фонари, аптечки, бинты, инструменты, «пустые руки» и т.п. раньше
-    --    проваливались в «пистолет $300»
+    -- 0) УТИЛИТАРНЫЕ ПРИПАСЫ — до всего остального
     if string.find(tag,"medkit") or string.find(tag,"medic") or string.find(tag,"medical")
        or string.find(tag,"stim") or string.find(tag,"ammo") or string.find(tag,"supply")
        or string.find(tag,"припас") or string.find(tag,"аптеч") or string.find(tag,"бандаж")
@@ -99,7 +94,7 @@ function ZDF.BuyTierOf(sw, cls)
         return "utility"
     end
 
-    -- 1) Категория аддона (самая надёжная — у M9K и подобных)
+    -- 1) Категория аддона
     local cat = L(sw and sw.Category)
     if cat ~= "" then
         if string.find(cat,"sniper") then return "sniper" end
@@ -117,8 +112,7 @@ function ZDF.BuyTierOf(sw, cls)
     local t = NameTier(tag)
     if t then return t end
 
-    -- 3) Характеристики: СНАЧАЛА «не оружие» (нет урона => припас $100,
-    --    а не «пистолет»!), потом калибровка по урону/магазину
+    -- 3) Характеристики: урон 0 => припас, потом калибровка
     local prim = sw and sw.Primary or nil
     local dmg  = tonumber(prim and prim.Damage) or 0
     local clip = tonumber(prim and prim.ClipSize) or 0
@@ -131,7 +125,40 @@ function ZDF.BuyTierOf(sw, cls)
     return "smg"
 end
 
+-- Стабильная цена: хэш класса -> позиция внутри диапазона категории.
+-- Одинаково у всех игроков и во всех сессиях («рандом», но честный).
+local priceCache = {}
+
 function ZDF.BuyPrice(sw, cls)
-    local t = ZDF.BuyTierOf(sw, cls)
-    return ZDF.BuyTiers[t] or 400, t
+    cls = cls or (sw and sw.ClassName) or ""
+    if priceCache[cls] then return priceCache[cls][1], priceCache[cls][2] end
+
+    local tier = ZDF.BuyTierOf(sw, cls)
+    local r = ZDF.BuyRanges[tier] or { 200, 600 }
+    local mn, mx = r[1], r[2]
+
+    -- сильные снайперки и взрывчатка жмутся к верху диапазона
+    if tier == "sniper" then
+        local dmg = tonumber(sw and sw.Primary and sw.Primary.Damage) or 0
+        if dmg >= 100 then mn = 1300 end
+    elseif tier == "nade" then
+        local tag = L(cls) .. " " .. L(sw and sw.PrintName)
+        if string.find(tag,"rocket") or string.find(tag,"rpg") or string.find(tag,"m79")
+           or string.find(tag," launcher") or string.find(tag,"c4") or string.find(tag,"claymore")
+           or string.find(tag,"bazooka") or string.find(tag,"thumper") then mn = 1200 end
+    end
+
+    local h = 0
+    if cls ~= "" then
+        local crc = util.CRC(string.lower(cls))
+        h = tonumber(crc) or 0
+        h = h % 1000
+    end
+    local price = math.floor((mn + (mx - mn) * (h / 999)) / 5 + 0.5) * 5
+
+    priceCache[cls] = { price, tier }
+    return price, tier
 end
+
+-- Совместимость со старым именем
+ZDF.BuyTiers = ZDF.BuyRanges

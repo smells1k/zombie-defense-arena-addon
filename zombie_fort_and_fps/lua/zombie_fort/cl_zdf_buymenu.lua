@@ -15,6 +15,10 @@ surface.CreateFont("ZDF_BM_IconBig",{ font = "csd",    size = math.max(48, math.
 
 local BuyFrame = nil
 local searchStr = ""
+-- ФОРВАРД-декларация: searchBox.OnChange создаётся РАНЬШЕ, чем объявлена
+-- SelectCategory — без неё OnChange ловил «attempt to call global
+-- 'SelectCategory' (a nil value)» и меню висло, поиск был мёртв.
+local SelectCategory = nil
 -- ПРАЙС-ЛИСТ ОТ СЕРВЕРА = единственный источник правды: меню показывает
 -- ровно то, что сервер спишет. Локальный расчёт — только резерв.
 local priceMap, tierMap = {}, {}
@@ -148,7 +152,7 @@ function ZDF_BuyMenu_Toggle()
     searchBox:SetUpdateOnType(true)
     searchBox.OnChange = function()
         searchStr = searchBox:GetText() or ""
-        if activeCatKey then SelectCategory(activeCatKey, false) end
+        if SelectCategory and activeCatKey then SelectCategory(activeCatKey, false) end
     end
 
     local midCol = vgui.Create("DScrollPanel", midWrap)
@@ -246,7 +250,7 @@ function ZDF_BuyMenu_Toggle()
         end
     end
 
-    local function SelectCategory(catKey, fromKeyboard)
+    SelectCategory = function(catKey, fromKeyboard)
         if catKey == "primammo" then
             net.Start("ZDF_BuyAmmo") net.WriteUInt(0, 3) net.SendToServer()
             surface.PlaySound("items/ammopickup.wav")

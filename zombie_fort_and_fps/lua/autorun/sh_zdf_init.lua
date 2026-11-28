@@ -528,3 +528,6 @@ if SERVER then include("zombie_fort/sv_zdf_buymenu.lua")
 else include("zombie_fort/cl_zdf_buymenu.lua") end
 if SERVER then include("zombie_fort/sv_zdf_spawns_and_fly.lua") end
 if SERVER then include("zombie_fort/sv_zdf_playermodel.lua") end
+if SERVER then include("zombie_fort/sv_zdf_progress.lua") end
+if SERVER then include("zombie_fort/sv_zdf_loot.lua") end
+if SERVER then include("zombie_fort/sv_zdf_wmodel.lua") end

@@ -258,7 +258,14 @@ else
             if FCVAR_REPLICATED and cv:IsFlagSet(FCVAR_REPLICATED) then return end
             if FCVAR_CHEAT and cv:IsFlagSet(FCVAR_CHEAT) then return end
             if FCVAR_NOT_CONNECTED and cv:IsFlagSet(FCVAR_NOT_CONNECTED) then return end
-            RunConsoleCommand(name, value)
+            -- RunConsoleCommand для части движковых кваров «Command is blocked!» —
+            -- ставим значение напрямую через объект квара (то же самое, без спама ошибок)
+            local ok = pcall(function()
+                if isnumber(value) then cv:SetInt(value)
+                elseif isbool(value) then cv:SetBool(value)
+                else cv:SetString(tostring(value)) end
+            end)
+            if not ok then pcall(RunConsoleCommand, name, tostring(value)) end
         end
         SetEngineCVar("gmod_mcore_test", "1")
         SetEngineCVar("mat_queue_mode", "-1")

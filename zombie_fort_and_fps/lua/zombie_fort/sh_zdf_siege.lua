@@ -8,6 +8,7 @@ S.Revive = CreateConVar("zdf_revive_enabled", "1", FCVAR_ARCHIVE + FCVAR_REPLICA
 S.ReviveAlways = CreateConVar("zdf_revive_always", "1", FCVAR_ARCHIVE + FCVAR_REPLICATED, "Нокдаун и ревайв работают и вне волн (свободный режим/Sandbox)", 0, 1)
 S.SelfRevive = CreateConVar("zdf_self_revive", "1", FCVAR_ARCHIVE + FCVAR_REPLICATED, "Allow paid solo revival", 0, 1)
 S.RewardScale = CreateConVar("zdf_income_scale", "1", FCVAR_ARCHIVE + FCVAR_REPLICATED, "Income multiplier", 0.1, 5)
+S.ZombieHPScale = CreateConVar("zdf_zombie_hp_scale", "1", FCVAR_ARCHIVE + FCVAR_REPLICATED, "Общий множитель HP зомби (0.1..3): зомби слишком живучие? поставь 0.5", 0.1, 3)
 S.TeamManage = CreateConVar("zdf_team_manage", "0", FCVAR_ARCHIVE + FCVAR_REPLICATED, "1 = союзники могут обслуживать постройки друг друга (ремонт/апгрейд/разбор), 0 = только владелец и админ", 0, 1)
 
 -- ИСПРАВЛЕНО («мне мешает питание»): электросеть теперь по умолчанию ВЫКЛЮЧЕНА.
