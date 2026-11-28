@@ -18,6 +18,7 @@ ZD_OTA = ZD_OTA or {
 local cvEnabled = CreateConVar("zd_ota_enabled", "1", bit.bor(FCVAR_ARCHIVE, FCVAR_NOTIFY), "Авто-загрузка серверных Lua-хотфиксов с GitHub (0 = выкл)", 0, 1)
 local cvBase    = CreateConVar("zd_ota_base_url", "", FCVAR_ARCHIVE, "Базовый URL OTA (в конце слэш). Пусто = встроенные адреса репозиториев")
 local cvDebug   = CreateConVar("zd_ota_debug", "0", FCVAR_ARCHIVE, "Подробный лог OTA даже без изменений", 0, 1)
+local cvAuto    = CreateConVar("zd_ota_auto_interval", "300", FCVAR_ARCHIVE, "Автопроверка обновлений каждые N секунд прямо во время игры (30-3600, 0 = только при старте карты)", 0, 3600)
 
 -- Встроенный адрес проверки (репозиторий zombie-defense-arena-addon).
 -- Если zd_ota_base_url задан, он проверяется ПЕРВЫМ, затем этот.
@@ -207,9 +208,20 @@ function ZD_OTA.Check(force)
     tryCandidate(1)
 end
 
+-- Автопроверка обновлений: при старте карты + каждые zd_ota_auto_interval секунд
+-- ПРЯМО ВО ВРЕМЯ ИГРЫ (новые хотфиксы применяются на живом сервере, без перезапуска).
+local lastAutoCheck = 0
 hook.Add("Initialize", "ZD_OTA_Boot", function()
     file.CreateDir(CACHE_DIR)
     timer.Simple(2.0, function()
+        lastAutoCheck = CurTime()
+        ZD_OTA.Check(false)
+    end)
+    timer.Create("ZD_OTA_AutoCheck", 20, 0, function()
+        local iv = cvAuto:GetInt()
+        if iv <= 0 or not gameReady or pending then return end
+        if CurTime() - lastAutoCheck < iv then return end
+        lastAutoCheck = CurTime()
         ZD_OTA.Check(false)
     end)
 end)
