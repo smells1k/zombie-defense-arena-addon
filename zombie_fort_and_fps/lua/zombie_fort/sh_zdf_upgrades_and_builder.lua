@@ -252,6 +252,11 @@ else
         local function RebuildRows()
             scroll:Clear()
             for _, item in ipairs(ZDF.Builder.Catalog) do
+                -- Генератор скрыт из каталога, пока электросеть выключена
+                -- (zdf_power_required 0): без сети он ничего не питает.
+                if item.cls == "ent_zdf_generator" and ZDF.Siege and ZDF.Siege.Power and not ZDF.Siege.Power:GetBool() then
+                    continue
+                end
                 if curCat == "Все" or item.cat == curCat then
                     local cost = ZDF.Builder.GetDiscountedCost(ply, item.cost)
                     local row = scroll:Add("DPanel")

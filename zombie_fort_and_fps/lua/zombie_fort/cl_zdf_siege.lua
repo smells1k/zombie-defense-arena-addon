@@ -59,15 +59,25 @@ hook.Add("HUDPaint","ZDF_SiegeStatusHUD",function()
  if IsValid(e) and p:GetPos():DistToSqr(e:GetPos())<300*300 then
   local txt=nil
   if e:GetClass()=="ent_zdf_generator" then
-   txt=string.format("ГЕНЕРАТОР • %d / 12 кВт • Топливо %d сек • E: вкл/выкл • R: заправка",e:GetNWInt("ZDF_Used"),e:GetNWFloat("ZDF_Fuel"))
+   if S.Power and S.Power:GetBool() then
+    txt=string.format("ГЕНЕРАТОР • %d / 12 кВт • Топливо %d сек • E: вкл/выкл • [Ctrl+R]: заправка",e:GetNWInt("ZDF_Used"),e:GetNWFloat("ZDF_Fuel"))
+   else
+    txt="ГЕНЕРАТОР • НЕ ИСПОЛЬЗУЕТСЯ — электросеть выключена (zdf_power_required 0)"
+   end
   elseif e:GetClass()=="ent_zdf_supply_depot" then
-   txt="СКЛАД ЛЕНТ • "..e:GetNWInt("ZDF_Stock").." / 12 коробов • R: загрузка / выгрузка"
+   txt="СКЛАД ЛЕНТ • "..e:GetNWInt("ZDF_Stock").." / 12 коробов • [Ctrl+R]: загрузка / выгрузка"
   elseif e:GetClass()=="ent_zdf_recovery" then
    txt=string.format("ЯЩИК: %s • $%d • %d сек • E: забрать",e:GetNWString("ZDF_OwnerName"),e:GetNWInt("ZDF_RecoveryCash"),math.max(0,e:GetNWFloat("ZDF_Expire")-CurTime()))
   elseif e:IsPlayer() and e:GetNWBool("ZDF_Downed") then txt="УДЕРЖИВАЙТЕ E ДЛЯ ПОДЪЁМА • "..math.Round(e:GetNWFloat("ZDF_ReviveProgress")*100).."%"
   elseif S.Loads[e:GetClass()] then
-   txt=(S.Powered(e) and "ПИТАНИЕ ЕСТЬ" or "НЕТ ПИТАНИЯ / ПЕРЕГРУЗКА").." • "..S.Loads[e:GetClass()].." кВт • R: питание"
-   local cfg=S.Profile(e);if cfg then txt=txt.." • "..cfg.name end
+   local cfg=S.Profile(e)
+   if S.Power and S.Power:GetBool() then
+    txt=(S.Powered(e) and "ПИТАНИЕ ЕСТЬ" or "НЕТ ПИТАНИЯ / ПЕРЕГРУЗКА").." • "..S.Loads[e:GetClass()].." кВт • [Ctrl+R]: питание"..(cfg and (" • "..cfg.name) or "")
+   else
+    -- Электросеть выключена: никакой «кВт» и «ПИТАНИЕ ЕСТЬ» без генератора —
+    -- показываем только профиль устройства, если он есть.
+    txt=cfg and ("ПРОФИЛЬ: "..cfg.name) or nil
+   end
   end
   if txt then draw.SimpleText(txt,"DermaDefaultBold",ScrW()/2,ScrH()*0.58,Color(210,245,225),TEXT_ALIGN_CENTER) end
   local role=e:GetNWString("ZDF_ZombieRole","")
@@ -97,7 +107,7 @@ concommand.Add("zdf_help",function()
  local text=vgui.Create("RichText",f);text:Dock(FILL)
  text:InsertColorChange(220,235,225,255)
  text:AppendText([[F3 — стройка. ЛКМ — поставить, R — поворот 45°, ALT — без привязки.
-R без планшета перед постройкой — ремонт, питание, улучшения и специализация.
+[Ctrl+R] перед постройкой — меню: ремонт, улучшения, разбор. Питание по умолчанию выключено (zdf_power_required 0).
 Генератор: 600 единиц радиус, 12 кВт. Канистра $160 = 180 секунд.
 Отключайте лишние потребители. Заправка через R, запуск через E.
 Склад: 350 единиц радиус. Загрузите свои короба через R. Заряжает только пустые турели.

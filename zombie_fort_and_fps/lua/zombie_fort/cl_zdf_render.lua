@@ -352,8 +352,8 @@ hook.Add("HUDPaint", "ZDF_FortificationPrompts2D", function()
         local open = ent:GetWindowOpen()
         local hpPct = math.Round(ent:GetStructHP() / math.max(1, ent:GetMaxStructHP()) * 100)
         DrawScreenCard(ent:LocalToWorld(Vector(0, 0, 64)),
-            open and "[E] ЗАКРЫТЬ БРОНЕСТАВНЮ  •  [R] МЕНЮ И РЕМОНТ" or "[E] ОТКРЫТЬ ОКНО  •  [R] МЕНЮ И РЕМОНТ",
-            string.format("Прочность: %d%%  •  [R] перед постройкой открывает качественный ремонт!", hpPct),
+            open and "[E] ЗАКРЫТЬ БРОНЕСТАВНЮ  •  [Ctrl+R] МЕНЮ И РЕМОНТ" or "[E] ОТКРЫТЬ ОКНО  •  [Ctrl+R] МЕНЮ И РЕМОНТ",
+            string.format("Прочность: %d%%  •  [Ctrl+R] перед постройкой открывает качественный ремонт!", hpPct),
             open and Color(92, 232, 138) or Color(250, 200, 75))
     elseif ent.IsZDFTurret then
         local ammo   = ent:GetAmmoCount()
@@ -368,12 +368,12 @@ hook.Add("HUDPaint", "ZDF_FortificationPrompts2D", function()
 
         if broken then
             DrawScreenCard(ent:GetPos() + Vector(0, 0, 52),
-                "⚠ ТУРЕЛЬ СЛОМАНА (0% HP)! НАЖМИТЕ [R] -> КАЧЕСТВЕННЫЙ РЕМОНТ",
-                "Турель заклинило — почините её через контекстное меню [R]",
+                "⚠ ТУРЕЛЬ СЛОМАНА (0% HP)! НАЖМИТЕ [Ctrl+R] -> КАЧЕСТВЕННЫЙ РЕМОНТ",
+                "Турель заклинило — почините её через контекстное меню [Ctrl+R]",
                 Color(255, 75, 65))
         elseif over then
             DrawScreenCard(ent:GetPos() + Vector(0, 0, 52),
-                string.format("⚠ ПЕРЕГРЕВ СТВОЛА (%d%%)! НАЖМИТЕ [R] ДЛЯ ОХЛАЖДЕНИЯ / МЕНЮ", heat),
+                string.format("⚠ ПЕРЕГРЕВ СТВОЛА (%d%%)! НАЖМИТЕ [Ctrl+R] ДЛЯ ОХЛАЖДЕНИЯ / МЕНЮ", heat),
                 string.format("Прочность: %d%%  •  Патроны: %d/%d", hpPct, ammo, maxA),
                 Color(255, 145, 55))
         elseif relEnd > now then
@@ -383,13 +383,13 @@ hook.Add("HUDPaint", "ZDF_FortificationPrompts2D", function()
                 Color(255, 200, 70))
         elseif ammo <= 0 then
             DrawScreenCard(ent:GetPos() + Vector(0, 0, 52),
-                "⚠ ПУСТО [0 ПАТР.] — НАЖМИТЕ [R] ДЛЯ МЕНЮ ЗАРЯДКИ / ВЫКЛЮЧЕНИЯ",
+                "⚠ ПУСТО [0 ПАТР.] — НАЖМИТЕ [Ctrl+R] ДЛЯ МЕНЮ ЗАРЯДКИ / ВЫКЛЮЧЕНИЯ",
                 string.format("Прочность: %d%%  •  Присесть+[E]: Вкл/Выкл (НЕ тратит короб!)", hpPct),
                 Color(255, 95, 75))
         else
             local stateTxt = active and "АВТО: ВКЛ" or "АВТО: ВЫКЛ"
             DrawScreenCard(ent:GetPos() + Vector(0, 0, 52),
-                "[R] МЕНЮ ТУРЕЛИ (ВКЛ-ВЫКЛ / ЗАРЯДКА / РЕМОНТ)  •  [E] КАМЕРА",
+                "[Ctrl+R] МЕНЮ ТУРЕЛИ (ВКЛ-ВЫКЛ / ЗАРЯДКА / РЕМОНТ)  •  [E] КАМЕРА",
                 string.format("%s  |  ПАТР: %d/%d  |  НАГРЕВ: %d%%  |  HP: %d%%", stateTxt, ammo, maxA, heat, hpPct),
                 active and Color(95, 235, 165) or Color(245, 185, 75))
         end
@@ -399,20 +399,20 @@ hook.Add("HUDPaint", "ZDF_FortificationPrompts2D", function()
             if IsValid(e) and e.IsZDFTurret then turCount = turCount + 1 end
         end
         DrawScreenCard(ent:GetPos() + Vector(0, 0, 54),
-            "[E] КАМЕРЫ ТУРЕЛЕЙ  •  [R] МЕНЮ И РЕМОНТ",
+            "[E] КАМЕРЫ ТУРЕЛЕЙ  •  [Ctrl+R] МЕНЮ И РЕМОНТ",
             string.format("Активных турелей в сети: %d  •  [Фонарик] меняет турель", turCount),
             turCount > 0 and Color(90, 225, 255) or Color(255, 100, 100))
     elseif cls == "ent_zdf_supply_pc" then
         local cash = ZDF.Economy and ZDF.Economy.GetCash(ply) or 0
         DrawScreenCard(ent:GetPos() + Vector(0, 0, 56),
-            "[E] МАГАЗИН ПРИПАСОВ  •  [R] МЕНЮ ПОСТРОЙКИ",
+            "[E] МАГАЗИН ПРИПАСОВ  •  [Ctrl+R] МЕНЮ ПОСТРОЙКИ",
             string.format("Ваш счёт: $%d  •  Медицина, броня, ленты турелей, сварка и покупка построек", cash),
             Color(85, 240, 145))
     elseif cls == "ent_zdf_floodlight" then
         local on = (ent:GetLightActive() and (not ZDF.Siege or ZDF.Siege.Powered(ent)))
         local hpPct = math.Round(ent:GetStructHP() / math.max(1, ent:GetMaxStructHP()) * 100)
         DrawScreenCard(ent:GetPos() + Vector(0, 0, 56),
-            (on and "[E] ВЫКЛЮЧИТЬ СВЕТ" or "[E] ВКЛЮЧИТЬ СВЕТ") .. "  •  [R] МЕНЮ / НАКЛОН / РЕМОНТ",
+            (on and "[E] ВЫКЛЮЧИТЬ СВЕТ" or "[E] ВКЛЮЧИТЬ СВЕТ") .. "  •  [Ctrl+R] МЕНЮ / НАКЛОН / РЕМОНТ",
             string.format("Прочность: %d%%", hpPct),
             on and Color(255, 230, 95) or Color(170, 195, 220))
     elseif cls == "ent_zdf_medical_station" then
@@ -420,7 +420,7 @@ hook.Add("HUDPaint", "ZDF_FortificationPrompts2D", function()
         local mx   = ent:GetMaxCharges()
         local tier = ent:GetNWInt("ZDF_UpgradeTier", 0)
         DrawScreenCard(ent:GetPos() + Vector(0, 0, 56),
-            uses > 0 and string.format("[E] ЛЕЧЕНИЕ +35 HP (%d / %d)  •  [R] МЕНЮ / АПГРЕЙД", uses, mx) or "МЕДПУНКТ ПЕРЕЗАРЯЖАЕТСЯ — НАЖМИТЕ [R] ДЛЯ ПОПОЛНЕНИЯ",
+            uses > 0 and string.format("[E] ЛЕЧЕНИЕ +35 HP (%d / %d)  •  [Ctrl+R] МЕНЮ / АПГРЕЙД", uses, mx) or "МЕДПУНКТ ПЕРЕЗАРЯЖАЕТСЯ — НАЖМИТЕ [Ctrl+R] ДЛЯ ПОПОЛНЕНИЯ",
             string.format("Уровень Mk.%d  •  Прочность: %d%%  •  Авто-генерация зарядов", tier + 1, math.Round(ent:GetStructHP() / math.max(1, ent:GetMaxStructHP()) * 100)),
             uses > 0 and Color(85, 240, 145) or Color(255, 120, 85))
     elseif cls == "ent_zdf_armor_station" then
@@ -428,31 +428,31 @@ hook.Add("HUDPaint", "ZDF_FortificationPrompts2D", function()
         local mx   = ent:GetMaxCharges()
         local tier = ent:GetNWInt("ZDF_UpgradeTier", 0)
         DrawScreenCard(ent:GetPos() + Vector(0, 0, 56),
-            uses > 0 and string.format("[E] ЗАРЯДИТЬ БРОНЮ +35 (%d / %d)  •  [R] МЕНЮ / АПГРЕЙД", uses, mx) or "БАТАРЕЯ РАЗРЯЖЕНА — НАЖМИТЕ [R] ДЛЯ ЗАРЯДКИ",
+            uses > 0 and string.format("[E] ЗАРЯДИТЬ БРОНЮ +35 (%d / %d)  •  [Ctrl+R] МЕНЮ / АПГРЕЙД", uses, mx) or "БАТАРЕЯ РАЗРЯЖЕНА — НАЖМИТЕ [Ctrl+R] ДЛЯ ЗАРЯДКИ",
             string.format("Уровень Mk.%d  •  Прочность: %d%%", tier + 1, math.Round(ent:GetStructHP() / math.max(1, ent:GetMaxStructHP()) * 100)),
             uses > 0 and Color(85, 200, 255) or Color(255, 130, 85))
     elseif cls == "ent_zdf_incendiary_mine" then
         local on = ent:GetTrapActive()
         DrawScreenCard(ent:GetPos() + Vector(0, 0, 18),
-            string.format("[R] МЕНЮ ОГНЕННОЙ ЛОВУШКИ  •  НАПАЛМ: %d / %d", ent:GetChargesLeft(), ent:GetMaxCharges()),
+            string.format("[Ctrl+R] МЕНЮ ОГНЕННОЙ ЛОВУШКИ  •  НАПАЛМ: %d / %d", ent:GetChargesLeft(), ent:GetMaxCharges()),
             (on and "Активна (поджигает зомби!)" or "Отключена") .. string.format("  •  HP: %d%%", math.Round(ent:GetStructHP() / math.max(1, ent:GetMaxStructHP()) * 100)),
             on and Color(255, 145, 55) or Color(210, 175, 120))
     elseif cls == "ent_zdf_radar_beacon" then
         local on = (ent:GetRadarActive() and (not ZDF.Siege or ZDF.Siege.Powered(ent)))
         DrawScreenCard(ent:GetPos() + Vector(0, 0, 54),
-            (on and "[E] ВЫКЛ. РАДАР" or "[E] ВКЛ. РАДАР") .. "  •  [R] МЕНЮ И АПГРЕЙД",
+            (on and "[E] ВЫКЛ. РАДАР" or "[E] ВКЛ. РАДАР") .. "  •  [Ctrl+R] МЕНЮ И АПГРЕЙД",
             string.format("Сканирует угрозы 1600м + ускоряет наведение турелей  •  HP: %d%%", math.Round(ent:GetStructHP() / math.max(1, ent:GetMaxStructHP()) * 100)),
             on and Color(95, 245, 200) or Color(175, 195, 210))
     elseif cls == "ent_zdf_electric_trap" then
         local on = ent:GetTrapActive()
         DrawScreenCard(ent:GetPos() + Vector(0, 0, 18),
-            string.format("[R] МЕНЮ ЭЛЕКТРОЛОВУШКИ  •  ЗАРЯДЫ: %d / %d", ent:GetChargesLeft(), ent:GetMaxCharges()),
+            string.format("[Ctrl+R] МЕНЮ ЭЛЕКТРОЛОВУШКИ  •  ЗАРЯДЫ: %d / %d", ent:GetChargesLeft(), ent:GetMaxCharges()),
             (on and "Питание ВКЛ (бьёт зомби током)" or "Питание ВЫКЛ") .. string.format("  •  HP: %d%%", math.Round(ent:GetStructHP() / math.max(1, ent:GetMaxStructHP()) * 100)),
             on and Color(95, 210, 255) or Color(245, 180, 75))
     elseif cls == "ent_zdf_ammo_crate" then
         local uses = ent:GetChargesLeft()
         DrawScreenCard(ent:GetPos() + Vector(0, 0, 28),
-            uses > 0 and string.format("[E] ВЗЯТЬ ПАТРОНЫ (%d / %d)  •  [R] МЕНЮ ЯЩИКА", uses, ent:GetMaxCharges()) or "ЯЩИК ПУСТ — НАЖМИТЕ [R] ЧТОБЫ ПОПОЛНИТЬ ЗА $85",
+            uses > 0 and string.format("[E] ВЗЯТЬ ПАТРОНЫ (%d / %d)  •  [Ctrl+R] МЕНЮ ЯЩИКА", uses, ent:GetMaxCharges()) or "ЯЩИК ПУСТ — НАЖМИТЕ [Ctrl+R] ЧТОБЫ ПОПОЛНИТЬ ЗА $85",
             "Выдаёт патроны к текущему оружию + немного брони",
             uses > 0 and Color(165, 235, 95) or Color(255, 100, 85))
     elseif ent.GetStructHP and ent.GetMaxStructHP then
@@ -461,7 +461,7 @@ hook.Add("HUDPaint", "ZDF_FortificationPrompts2D", function()
         local tier = ent:GetNWInt("ZDF_UpgradeTier", 0)
         DrawScreenCard(ent:WorldSpaceCenter(),
             string.format("%s [Mk.%d] — HP: %d%% (%d/%d)", ent.PrintName or "Укрепление", tier + 1, pct, math.Round(cur), math.Round(mx)),
-            "[R] Меню постройки: качественный ремонт, апгрейд брони Mk.II/III, разборка",
+            "[Ctrl+R] Меню постройки: качественный ремонт, апгрейд брони Mk.II/III, разборка",
             pct > 65 and Color(115, 225, 155) or (pct > 35 and Color(250, 205, 75) or Color(255, 85, 85)))
     end
 end)

@@ -123,8 +123,8 @@ end
 -- Correct an old catalog typo that pointed at a nonexistent SENT.
 local old=ZDF.Builder.ByClass.ent_zdf_bunker_wall
 if old then old.cls="ent_zdf_solid_wall";ZDF.Builder.ByClass.ent_zdf_bunker_wall=nil;ZDF.Builder.ByClass[old.cls]=old end
-AddBlueprint("ent_zdf_generator","Дизельный генератор (12 кВт)",850,"Техника","Радиус 600 • Топливо на 180 сек • R: заправка $160")
-AddBlueprint("ent_zdf_supply_depot","Автоматический склад лент",680,"Техника","Радиус 350 • R: загрузить ваши короба • E: вкл/выкл")
+AddBlueprint("ent_zdf_generator","Дизельный генератор (12 кВт)",850,"Техника","Радиус 600 • Топливо на 180 сек • [Ctrl+R]: заправка $160 • НУЖЕН только при включённом питании")
+AddBlueprint("ent_zdf_supply_depot","Автоматический склад лент",680,"Техника","Радиус 350 • [Ctrl+R]: загрузить ваши короба • E: вкл/выкл")
 AddBlueprint("zdf_shelter_kit","Комплект полевого убежища",2450,"Крыши","5 отдельных модулей: 3 стены, вход и крыша • Ставить на ровную землю")
 
 function S.Parts(cls)
