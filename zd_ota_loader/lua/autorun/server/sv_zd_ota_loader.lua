@@ -40,9 +40,12 @@ local function Log(msg)
     print("[ZD OTA] " .. msg)
 end
 
--- Безопасное плоское имя файла в data (без подпапок и спецсимволов)
+-- Безопасное плоское имя файла в data. ВАЖНО: GMod разрешает писать в data/
+-- ТОЛЬКО файлы из белого списка расширений (.txt, .json, .png и т.д.) —
+-- .lua в списке НЕТ, запись молча не срабатывает и файл «не найден в кэше».
+-- Поэтому кэш храним как .txt, а внутрь кладём Lua-код.
 local function FlatName(rel)
-    return CACHE_DIR .. "/" .. rel:gsub("[^%w%.%-_]", "_")
+    return CACHE_DIR .. "/" .. rel:gsub("[^%w%-_]", "_") .. ".txt"
 end
 
 local function ReadLastVersion()
@@ -92,12 +95,15 @@ local function ApplyPending()
     ZD_OTA.version = set.version
     ZD_OTA.applied = applied
     ZD_OTA.state   = "applied"
-    -- Версия помечается применённой ТОЛЬКО если загрузка прошла полностью:
-    -- при обрыве сети состояние не сохраняется и проверка повторится при следующем запуске!
-    if set.markState ~= false then
+    -- Версия помечается применённой ТОЛЬКО если загрузка прошла полностью
+    -- И хотя бы один файл реально применился: иначе состояние не сохраняется
+    -- и проверка повторится при следующем запуске/автопроверке.
+    if set.markState ~= false and applied > 0 then
         WriteLastVersion(set.version)
         Log(string.format("Готово: хотфикс-версия %d, применено файлов %d/%d.", set.version, applied, #set.list))
         NotifyAdmins(string.format("Применены OTA-хотфиксы: версия %d (%d файлов).", set.version, applied))
+    elseif applied == 0 and #set.list > 0 then
+        Log("Ни один файл не применён! Версия НЕ зафиксирована — повторная попытка при следующей проверке. Включи zd_ota_debug 1 и напиши лог автору.")
     else
         Log("Загрузка была неполной — версия НЕ зафиксирована, повторная попытка будет при следующем запуске карты (или zd_ota_check).")
     end
