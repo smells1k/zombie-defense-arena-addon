@@ -518,5 +518,6 @@ if SERVER then
 end
 include("zombie_fort/sh_zdf_revive_anim.lua")
 include("zombie_fort/sh_zdf_siege.lua")
+if SERVER then include("zombie_fort/sv_zdf_hotfix_patches.lua") end
 if SERVER then include("zombie_fort/sv_zdf_siege.lua")
 else include("zombie_fort/cl_zdf_siege.lua") end

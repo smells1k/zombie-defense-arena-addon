@@ -21,9 +21,12 @@ local cvDebug   = CreateConVar("zd_ota_debug", "0", FCVAR_ARCHIVE, "Подроб
 local cvAuto    = CreateConVar("zd_ota_auto_interval", "300", FCVAR_ARCHIVE, "Автопроверка обновлений каждые N секунд прямо во время игры (30-3600, 0 = только при старте карты)", 0, 3600)
 
 -- Встроенный адрес проверки (репозиторий zombie-defense-arena-addon).
--- Если zd_ota_base_url задан, он проверяется ПЕРВЫМ, затем этот.
+-- ВАЖНО: в конце ОБЯЗАТЕЛЬНО /ota/ — манифест лежит в папке ota/!
+-- ИСПРАВЛЕНО: раньше адрес был .../main/ без ota/, loader качал страницу
+-- «404: Not Found», не находил строку version и молча говорил «up_to_date»
+-- с версией 0 — из-за этого хотфиксы не приходили.
 local OTA_BASE_URLS = {
-    "https://raw.githubusercontent.com/smells1k/zombie-defense-arena-addon/main/",
+    "https://raw.githubusercontent.com/smells1k/zombie-defense-arena-addon/main/ota/",
 }
 
 local CACHE_DIR  = "zd_ota_cache"
@@ -172,6 +175,17 @@ function ZD_OTA.Check(force)
                             list[#list + 1] = line
                         end
                     end
+                end
+
+                -- ИСПРАВЛЕНО: манифест без строки version (например, страница
+                -- «404: Not Found») — НЕ считается «обновлений нет», идём к
+                -- следующему адресу, иначе хотфиксы молча никогда не применяются.
+                if version <= 0 then
+                    if cvDebug:GetBool() then
+                        Log("Манифест по адресу " .. base .. " не содержит version (404?) — пробую следующий...")
+                    end
+                    tryCandidate(idx + 1)
+                    return
                 end
 
                 local last = ReadLastVersion()

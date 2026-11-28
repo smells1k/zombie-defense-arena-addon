@@ -7,13 +7,14 @@
 # Серверы с включённым zd_ota_loader сами скачают и применят эти файлы:
 # при старте карты И каждые zd_ota_auto_interval секунд прямо в игре.
 # Проверить вручную: zd_ota_check (форс), zd_ota_status (состояние).
+#
+# ВНИМАНИЕ: файлы гейммода (gamemodes/.../init.lua) и «сырые» init.lua энтити
+# НЕ включать — их повторное выполнение небезопасно (net-строки/регистрация).
+# Для таких правок делается отдельный патч-файл в lua/autorun/server/.
 
-version 5
+version 6
 zd_ota_loader/lua/autorun/server/sv_zd_ota_loader.lua
 zombie_fort_and_fps/lua/zombie_fort/sh_zdf_siege.lua
 zombie_fort_and_fps/lua/zombie_fort/sv_zdf_siege.lua
 zombie_fort_and_fps/lua/zombie_fort/sh_zdf_revive_anim.lua
-zombie_fort_and_fps/gamemodes/zombie_survival_fort/gamemode/init.lua
-zombie_fort_and_fps/lua/entities/ent_zdf_autoturret/init.lua
-zombie_fort_and_fps/lua/entities/ent_zdf_supply_depot/init.lua
-zombie_fort_and_fps/lua/entities/ent_zdf_generator/init.lua
+zombie_fort_and_fps/lua/autorun/server/sv_zdf_hotfix_patches.lua
