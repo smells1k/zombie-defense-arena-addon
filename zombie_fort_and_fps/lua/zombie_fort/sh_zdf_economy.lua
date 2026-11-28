@@ -3,7 +3,11 @@ ZDF.Economy = ZDF.Economy or {}
 
 local cvStartCash  = CreateConVar("zdf_start_cash",  "900", FCVAR_ARCHIVE + FCVAR_REPLICATED, "Starting $ cash for Zombie Defense players.", 0, 50000)
 local cvStartBelts = CreateConVar("zdf_start_belts", "0",   FCVAR_ARCHIVE + FCVAR_REPLICATED, "Starting Turret Ammo Belts per player.", 0, 50)
-local cvKillReward = CreateConVar("zdf_siege_kill_reward", "14",  FCVAR_ARCHIVE + FCVAR_REPLICATED, "Base $ cash earned per killed zombie/NPC.", 0, 2000)
+local cvKillReward = CreateConVar("zdf_siege_kill_reward", "40",  FCVAR_ARCHIVE + FCVAR_REPLICATED, "Base $ cash earned per killed zombie/NPC.", 0, 2000)
+-- МИГРАЦИЯ: у играющих со старым дефолтом $14 FCVAR_ARCHIVE сохранил 14 —
+-- один раз поднимаем до нового дефолта (если ты сам ставил другую цифру,
+-- подними и её — это старый «нищий» дефолт, а не твоя настройка)
+if cvKillReward:GetInt() <= 14 then cvKillReward:SetInt(40) end
 
 -- Elevated Survival Shop Catalog (Weather & Weapon Tabs Removed — Weapons are on Paid Weapon Spawners!)
 ZDF.Economy.ShopItems = {
@@ -111,11 +115,20 @@ if SERVER then
 
         local base = cvKillReward:GetInt()
         local maxHP = math.max(victim:GetMaxHealth() or 100, 50)
-        local bonus = math.Clamp(math.floor((maxHP - 100) * 0.025), 0, 24)
+        -- ЖИРНЫЕ ЗОМБИ ПЛАТЯТ ЗА ЖИРНОСТЬ: +$6 за каждые 100 HP сверх базы (до +$60)
+        local bonus = math.Clamp(math.floor((maxHP - 100) * 0.06), 0, 60)
         ownerPly._zdfStreak = (ownerPly._zdfStreak or 0) + 1
-        local streakBonus = (ownerPly._zdfStreak % 25 == 0) and 30 or 0
+        -- СЕРИИ: каждые 10 убийств +$40, каждые 25 — +$100
+        local streakBonus = 0
+        if ownerPly._zdfStreak % 25 == 0 then
+            streakBonus = 100
+        elseif ownerPly._zdfStreak % 10 == 0 then
+            streakBonus = 40
+        end
         local turretKill=IsValid(victim._zdfLastTurretEnt) and CurTime()-(victim._zdfLastTurretHit or 0)<1
-        local mult=turretKill and 0.45 or 1
+        -- Турельная добыча больше не нищая: 0.45 -> 0.75 (турели — главный DPS,
+        -- а денег с них почти не было; ручные убийства всё ещё платят больше)
+        local mult=turretKill and 0.75 or 1
         local total = math.max(1,math.floor((base + bonus + streakBonus)*mult*(ZDF.Siege and ZDF.Siege.RewardScale:GetFloat() or 1)))
         ZDF.Economy.AddCash(ownerPly, total)
         if streakBonus > 0 then
