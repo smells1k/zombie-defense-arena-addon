@@ -14,7 +14,7 @@ util.AddNetworkString("ZDF_BuyAmmo")
 
 local cvSbPrice   = CreateConVar("zdf_sb_weapon_price", "600", { FCVAR_ARCHIVE, FCVAR_REPLICATED },
     "Цена любого оружия из вкладки «Всё оружие (Sandbox)»")
-local cvAmmoPrice = CreateConVar("zdf_ammo_price", "100", { FCVAR_ARCHIVE },
+local cvAmmoPrice = CreateConVar("zdf_ammo_price", "50", { FCVAR_ARCHIVE },
     "Цена закупки боеприпасов в B-меню")
 
 local function Cash(p) return (ZDF.Economy and ZDF.Economy.GetCash and ZDF.Economy.GetCash(p)) or p:GetNWInt("ZDF_Cash", 0) end
@@ -61,8 +61,10 @@ net.Receive("ZDF_BuyItem", function(_, ply)
 
     if string.sub(key, 1, 3) == "sb_" then
         local class = string.sub(key, 4)
-        local sw = weapons.GetStored(class)
-        if not sw then ply:ChatPrint("[Магазин] Оружие не найдено: " .. class) return end
+    local sw = weapons.GetStored(class)
+    if not sw then ply:ChatPrint("[Магазин] Оружие не найдено: " .. class) return end
+    -- Цена ПО КАТЕГОРИИ оружия (ш_zdf_buymenu_pricing.lua), а не одна на всё
+    local price = (ZDF.BuyPrice and select(1, ZDF.BuyPrice(sw, class))) or cvSbPrice:GetInt()
 
         if ply:HasWeapon(class) then
             local w = ply:GetWeapon(class)

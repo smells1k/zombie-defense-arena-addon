@@ -516,9 +516,11 @@ if SERVER then
     AddCSLuaFile("zombie_fort/cl_zdf_siege.lua")
     AddCSLuaFile("zombie_fort/sh_zdf_revive_anim.lua")
     AddCSLuaFile("zombie_fort/cl_zdf_buymenu.lua")
+    AddCSLuaFile("zombie_fort/sh_zdf_buymenu_pricing.lua")
 end
 include("zombie_fort/sh_zdf_revive_anim.lua")
 include("zombie_fort/sh_zdf_siege.lua")
+include("zombie_fort/sh_zdf_buymenu_pricing.lua")
 if SERVER then include("zombie_fort/sv_zdf_hotfix_patches.lua") end
 if SERVER then include("zombie_fort/sv_zdf_siege.lua")
 else include("zombie_fort/cl_zdf_siege.lua") end

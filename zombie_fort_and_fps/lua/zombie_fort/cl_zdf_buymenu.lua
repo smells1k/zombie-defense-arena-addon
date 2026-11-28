@@ -34,17 +34,24 @@ local function BuildSandboxItems()
             local sw = weapons.GetStored(cls)
             local nm = (sw and sw.PrintName) or w.PrintName or cls
             nm = language.GetPhrase(nm)
+            -- Цена ПО КАТЕГОРИИ оружия (общий код с сервером: sh_zdf_buymenu_pricing)
+            local price, tier = 600, nil
+            if ZDF.BuyPrice then price, tier = ZDF.BuyPrice(sw, cls) end
             out[#out + 1] = {
                 key         = "sb_" .. cls,
                 class       = cls,
                 short       = nm,
-                price       = sbPrice,
+                price       = price,
+                tier        = tier,
                 model       = sw and (sw.WorldModel or sw.ViewModel) or nil,
                 sandboxItem = true,
             }
         end
     end
-    table.sort(out, function(a, b) return string.lower(a.short) < string.lower(b.short) end)
+    table.sort(out, function(a, b)
+        if a.price ~= b.price then return a.price < b.price end
+        return string.lower(a.short) < string.lower(b.short)
+    end)
     return out
 end
 
@@ -169,8 +176,11 @@ function ZDF_BuyMenu_Toggle()
             DrawStatBar(bx, baseY + rowGap * 3, bw, 10, "Мобильность",       (hoveredItem.moveSpeed or 240) / 260, (hoveredItem.moveSpeed or 240) .. " u/s")
             draw.SimpleText("ПКМ: Прицел  •  покупка: клик или цифра предмета", "ZDF_BM_Small", 16, h - 14, Color(195, 195, 195), TEXT_ALIGN_LEFT, TEXT_ALIGN_CENTER)
         elseif hoveredItem.sandboxItem then
-            draw.SimpleText("Оружие из Sandbox: все загруженные паки (M9K и др.)", "ZDF_BM_Small", 16, h - 42, Color(210, 210, 210), TEXT_ALIGN_LEFT, TEXT_ALIGN_CENTER)
-            draw.SimpleText("Цена вкладки: convar zdf_sb_weapon_price (по умолчанию $600)", "ZDF_BM_Small", 16, h - 24, Color(160, 175, 190), TEXT_ALIGN_LEFT, TEXT_ALIGN_CENTER)
+            local tn = ZDF.BuyTierNames and ZDF.BuyTierNames[hoveredItem.tier or ""]
+            if tn then
+                draw.SimpleText("Категория: " .. tn, "ZDF_BM_Small", 16, h - 42, Color(140, 245, 175), TEXT_ALIGN_LEFT, TEXT_ALIGN_CENTER)
+            end
+            draw.SimpleText("Цена по категории оружия • припасы и медицина — дёшево", "ZDF_BM_Small", 16, h - 24, Color(160, 175, 190), TEXT_ALIGN_LEFT, TEXT_ALIGN_CENTER)
         else
             draw.SimpleText("Снаряжение CS:S", "ZDF_BM_Small", 16, h - 42, Color(210, 210, 210), TEXT_ALIGN_LEFT, TEXT_ALIGN_CENTER)
             draw.SimpleText("Горячие клавиши: B -> цифра категории -> цифра предмета", "ZDF_BM_Small", 16, h - 18, Color(95, 240, 155, 175), TEXT_ALIGN_LEFT, TEXT_ALIGN_CENTER)
