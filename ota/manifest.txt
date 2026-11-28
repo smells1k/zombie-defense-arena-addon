@@ -10,11 +10,11 @@
 #
 # ВНИМАНИЕ: файлы гейммода (gamemodes/.../init.lua) и «сырые» init.lua энтити
 # НЕ включать — их повторное выполнение небезопасно (net-строки/регистрация).
-# Для таких правок делается отдельный патч-файл в lua/autorun/server/.
+# Для таких правок делается отдельный патч-файл в lua/zombie_fort/.
 
-version 6
+version 7
 zd_ota_loader/lua/autorun/server/sv_zd_ota_loader.lua
 zombie_fort_and_fps/lua/zombie_fort/sh_zdf_siege.lua
 zombie_fort_and_fps/lua/zombie_fort/sv_zdf_siege.lua
 zombie_fort_and_fps/lua/zombie_fort/sh_zdf_revive_anim.lua
-zombie_fort_and_fps/lua/autorun/server/sv_zdf_hotfix_patches.lua
+zombie_fort_and_fps/lua/zombie_fort/sv_zdf_hotfix_patches.lua

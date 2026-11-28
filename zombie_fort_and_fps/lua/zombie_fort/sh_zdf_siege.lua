@@ -180,7 +180,10 @@ function S.GetPlacement(p,cls,rot)
   local ground=util.TraceLine({start=pp+Vector(0,0,4),endpos=pp-Vector(0,0,16),filter=p,mask=MASK_SOLID})
   if not ground.Hit then return pos,ang,false,"Нет опоры под модулем" end
  end
- if not (pos+Vector(0,0,16)):IsInWorld() then return pos,ang,false,"За пределами карты" end
+ -- ПРОВЕРКА «ЗА ПРЕДЕЛАМИ КАРТЫ» УДАЛЕНА: ни util.IsInWorld, ни Vector:IsInWorld
+ -- в текущей сборке GMod не существует (краш превью). Выход за карту и так
+ -- отсекается выше: без опоры под модулем («Нет опоры») и по пересечению
+ -- с геометрией мира («Место занято»).
  if ZDF.Economy.GetCash(p)<S.Cost(p,info.cost) then return pos,ang,false,"Не хватает денег" end
  return pos,ang,true,"ЛКМ: построить • ALT: без привязки"
 end

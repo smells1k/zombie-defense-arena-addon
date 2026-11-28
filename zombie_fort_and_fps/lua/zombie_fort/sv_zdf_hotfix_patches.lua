@@ -75,8 +75,9 @@ hook.Add("PostEntityPaste", "ZDF_PersistNW_Restore", function(ply, ent, created)
 end)
 
 -- Восстановление поведения энтити после загрузки сохранения.
--- Применяется после регистрации всех энтити (InitPostEntity).
-hook.Add("InitPostEntity", "ZDF_HotfixRestorePatches", function()
+-- Патчи применяются после регистрации всех энтити; при OTA-хотфиксе
+-- (когда InitPostEntity уже прошёл) — по таймеру чуть ниже.
+local function ApplyHotfixPatches()
     local function patch(class, fn)
         local stored = scripted_ents.GetStored(class)
         if stored and stored.t then fn(stored.t) end
@@ -130,6 +131,12 @@ hook.Add("InitPostEntity", "ZDF_HotfixRestorePatches", function()
             if ZDF and ZDF.Siege and ZDF.Siege.EnsureTimers then ZDF.Siege.EnsureTimers() end
         end
     end)
-end)
+end
+
+-- При обычном старте — после InitPostEntity; при OTA-хотфиксе (карта уже
+-- загружена и InitPostEntity давно прошёл) — применится по таймеру ниже.
+-- Повторное применение безопасно: OnRestore просто переопределяется.
+hook.Add("InitPostEntity", "ZDF_HotfixRestorePatches", ApplyHotfixPatches)
+timer.Simple(0.5, ApplyHotfixPatches)
 
 print("[ZDF] sv_zdf_hotfix_patches.lua загружен: сохранение NW-состояния построек + восстановление таймеров")
