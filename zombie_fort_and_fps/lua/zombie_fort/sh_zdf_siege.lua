@@ -180,7 +180,7 @@ function S.GetPlacement(p,cls,rot)
   local ground=util.TraceLine({start=pp+Vector(0,0,4),endpos=pp-Vector(0,0,16),filter=p,mask=MASK_SOLID})
   if not ground.Hit then return pos,ang,false,"Нет опоры под модулем" end
  end
- if not util.IsInWorld(pos+Vector(0,0,16)) then return pos,ang,false,"За пределами карты" end
+ if not (pos+Vector(0,0,16)):IsInWorld() then return pos,ang,false,"За пределами карты" end
  if ZDF.Economy.GetCash(p)<S.Cost(p,info.cost) then return pos,ang,false,"Не хватает денег" end
  return pos,ang,true,"ЛКМ: построить • ALT: без привязки"
 end

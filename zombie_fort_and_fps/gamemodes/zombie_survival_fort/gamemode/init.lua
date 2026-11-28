@@ -243,7 +243,7 @@ local function FindZombieSpawnPos()
             maxs   = Vector(16, 16, 72),
             mask   = MASK_NPCSOLID_BRUSHONLY,
         })
-        if tr.Hit and not tr.StartSolid and util.IsInWorld(tr.HitPos + Vector(0, 0, 16)) then
+        if tr.Hit and not tr.StartSolid and (tr.HitPos + Vector(0, 0, 16)):IsInWorld() then
             return tr.HitPos + Vector(0, 0, 8)
         end
     end
